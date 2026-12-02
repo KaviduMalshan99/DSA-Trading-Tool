@@ -35,18 +35,18 @@ export function ChartContainer({ sharedChartRef, sharedSeriesRef, chartAreaRef }
   const sharedLineSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="chart-container flex flex-col h-full">
       <ChartToolbar />
 
       {/* Drawing toolbar + chart area side by side */}
-      <div className="flex flex-1 overflow-hidden" style={{ minHeight: 0 }}>
+      <div className="chart-body flex flex-1 overflow-hidden" style={{ minHeight: 0 }}>
       <DrawingToolbar />
 
       {/* Keyed by timezone: a zone change fully remounts the chart, overlays
           and sub-panels so every series recomputes with the new offset (see
           chartTime.ts). Toolbars sit outside and stay mounted. The remount
           resets the view to the latest candles (historical reload). */}
-      <div key={timezone} ref={wrapperRef} className="flex flex-col flex-1 overflow-hidden">
+      <div key={timezone} ref={wrapperRef} className="chart-stage flex flex-col flex-1 overflow-hidden">
       {/* Main candlestick area — takes whatever height the bottom panels leave */}
       <div ref={chartAreaRef} data-drawing-pane="main" className="relative bg-[var(--bg-app)]" style={{ flex: '1 1 0%', minHeight: 0 }}>
         <TradingChart

@@ -1425,7 +1425,7 @@ export const DrawingToolbar = memo(function DrawingToolbar() {
   }, [cursorDropdownOpen, trendDropdownOpen, shapeDropdownOpen, annotationDropdownOpen, positionRangeDropdownOpen, fibGannDropdownOpen, patternCyclesDropdownOpen, deleteMenuOpen]);
 
   return (
-    <div className="flex flex-col items-center gap-1 py-2 px-1 bg-[var(--bg-panel)] border-r border-[var(--border-color-soft)] select-none"
+    <div className="drawing-toolbar flex flex-col items-center gap-1 py-2 px-1 bg-[var(--bg-panel)] border-r border-[var(--border-color-soft)] select-none"
          style={{ width: 48 }}>
       <div className="relative group" ref={cursorGroupRef}>
         <button {...groupButtonProps(lastCursorMode, 'Cursor', isCursorGroupActive, () => setCursorDropdownOpen(false))}>

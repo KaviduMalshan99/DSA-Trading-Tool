@@ -17,7 +17,7 @@ function WatchlistIcon() {
 
 export function SidebarRail({ open, onToggle }: Props) {
   return (
-    <div className="w-12 flex flex-col items-center py-2 gap-1 bg-[var(--bg-app)] border-l border-[var(--border-color)] flex-shrink-0">
+    <div className="app-sidebar-rail w-12 flex flex-col items-center py-2 gap-1 bg-[var(--bg-app)] border-l border-[var(--border-color)] flex-shrink-0">
       <button
         onClick={onToggle}
         title="Watchlist"
@@ -26,6 +26,7 @@ export function SidebarRail({ open, onToggle }: Props) {
         }`}
       >
         <WatchlistIcon />
+        <span className="sidebar-rail-label">Watchlist</span>
       </button>
     </div>
   );
