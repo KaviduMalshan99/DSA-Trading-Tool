@@ -27,7 +27,7 @@ function TimezonePicker() {
         title="Chart timezone"
         className="flex items-center gap-1 hover:text-[var(--text-primary)] transition-colors focus:outline-none"
       >
-        <span>{zoneOffsetLabel(timezone)} · {city}</span>
+        <span>{zoneOffsetLabel(timezone)} <span className="status-timezone-city">· {city}</span></span>
         <svg
           className={`w-3 h-3 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
           fill="none"
@@ -70,13 +70,13 @@ export function StatusBar() {
   const { activeSymbol, activeInterval, isLoading, candles } = useMarketStore();
 
   return (
-    <footer className="flex items-center gap-4 px-4 py-1 bg-[var(--bg-panel)] border-t border-[var(--border-color)] text-xs text-[var(--text-muted)] select-none">
+    <footer className="app-statusbar flex items-center gap-4 px-4 py-1 bg-[var(--bg-panel)] border-t border-[var(--border-color)] text-xs text-[var(--text-muted)] select-none">
       <span className={`w-2 h-2 rounded-full ${isLoading ? 'bg-yellow-500 animate-pulse' : 'bg-green-500'}`} />
       <span>{activeSymbol}</span>
       <span>{activeInterval}</span>
-      <span>{candles.length} candles</span>
+      <span className="status-candle-count">{candles.length} candles</span>
       <TimezonePicker />
-      <span>Check Your Chart v1.0</span>
+      <span className="status-version">Check Your Chart v1.0</span>
     </footer>
   );
 }

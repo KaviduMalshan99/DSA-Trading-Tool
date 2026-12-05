@@ -140,6 +140,7 @@ There is no background worker. Every live feed is opened on demand by `candle_st
 - **Indicators (client-side):** EMA, Bollinger Bands, RSI, StochRSI, MACD — run live and in replay.
 - **Alerts:** price alerts only (edge-triggered, one-shot or re-arm, per symbol).
 - **Replay:** pick a start bar and play/pause/step through history.
+- **Mobile layout:** portrait and landscape chart workspace with a two-row header (brand/login, then chart actions and Replay); mobile Replay picking/playback opens in a compact popover. The bottom dock keeps the active symbol beside its timeframe picker and provides chart-type, Add to chart, and watchlist controls. Add to chart exposes indicator toggles and the existing grouped drawing tools; the watchlist opens as a dismissible drawer.
 - **Position Calculator:** risk-based size, $ risk and RR.
 - **Accounts:** email/password and Google sign-in, profile, logout everywhere; settings, watchlist and drawings sync to the account.
 - **Subscriptions:** Phase 1 shipped (trial, plan info in `/me`, subscription tab, expiry banner). Phases 2–3 (OnePay checkout, enforcement) are planned in `docs/subscriptions-plan.md`.
@@ -148,7 +149,7 @@ There is no background worker. Every live feed is opened on demand by `candle_st
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Responsive layout for smaller screens | 🟡 Unverified | No responsive breakpoints in `frontend/src`. |
+| Responsive layout for smaller screens | ✅ Shipped | Portrait and short-landscape layouts verified at phone sizes; desktop controls remain unchanged. |
 | `candles` table / `CandleRecord` model | 🟡 Legacy | Still registered with SQLAlchemy and created by `create_all`, but nothing writes to it since the worker was removed. |
 | Unused Redis helpers | 🟡 Minor | `publish`, `cache_set`, `cache_get` in `core/redis.py` have no callers; only `get_redis`/`close_redis` are used. |
 | `app` logger `.info` lines silent under uvicorn | 🟡 Backend | Default uvicorn log config drops them; use `/health`. |
@@ -639,3 +640,11 @@ All four seed their dedupe state from whatever's already buffered at mount/symbo
 **Verified live by eye (backend-only change — restarted, not driven through Chrome).** Full continuous candlestick series across the price chart's range, direction correct: CVD fell through the price decline from the 6th and rose during the subsequent buying phase, agreeing with the dashboards' existing bearish-bias read.
 
 **Stage 5 status.** No stage-completion percentage change — this is bug-fixing/polish work cross-cutting into Stage 3's Delta/CVD module (now annotated in its table row), not a new Stage 5 module. Logged under the new [Stage 5 progress log](#stage-5--progress-log-polish--bug-fixing-pass) as Phase 1's headline fix.
+
+### Session 35 — December 2, 2026
+
+**Mobile trading layout shipped.** Added portrait and short-landscape responsive layouts while preserving the desktop workspace. The mobile header has two rows: brand and login on the first, chart actions and Replay on the second. Replay keeps its trigger in the header and opens a bordered popover for candle selection and playback controls.
+
+The mobile bottom dock places the active symbol beside the existing timeframe picker and provides chart-type switching, Add to chart, and watchlist access. Add to chart exposes the existing indicator toggles and grouped drawing tools from the drawing store. The watchlist displays in a dismissible drawer and closes after symbol selection. The chart toolbar and drawing rail are hidden on mobile where their controls are available through the dock and Add to chart sheet.
+
+**Verified:** 320px and 390px portrait layouts, 844×390 landscape, desktop layout retention, timeframe selection, chart-type switching, drawing selection, and Replay picking/playback controls. Production frontend build passed.

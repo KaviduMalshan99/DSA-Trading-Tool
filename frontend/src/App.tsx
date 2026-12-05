@@ -11,6 +11,7 @@ import { ToastStack } from './components/UI/ToastStack';
 import { AuthModal } from './components/Auth/AuthModal';
 import { ProfileModal } from './components/Auth/ProfileModal';
 import { SubscriptionBanner } from './components/Subscription/SubscriptionBanner';
+import { MobileDock } from './components/UI/MobileDock';
 import { useAuthStore, takeSessionExpiredNotice } from './store/authStore';
 import { start as startSync } from './services/sync';
 
@@ -59,11 +60,11 @@ export default function App() {
   }, []);
 
   return (
-    <div className="flex flex-col h-screen bg-[var(--bg-app)] text-[var(--text-primary)] overflow-hidden">
+    <div className="app-shell relative flex flex-col h-screen bg-[var(--bg-app)] text-[var(--text-primary)] overflow-hidden">
       <SubscriptionBanner />
       <Toolbar chartRef={sharedChartRef} chartAreaRef={chartAreaRef} />
-      <div className="flex flex-1 overflow-hidden">
-        <main className="flex-1 overflow-hidden">
+      <div className="app-workspace relative flex flex-1 overflow-hidden">
+        <main className="app-chart-main flex-1 min-w-0 overflow-hidden">
           <ChartContainer
             sharedChartRef={sharedChartRef}
             sharedSeriesRef={sharedSeriesRef}
@@ -71,13 +72,21 @@ export default function App() {
           />
         </main>
         {watchlistOpen && (
-          <aside className="w-52 flex flex-col flex-shrink-0">
-            <MarketInfo />
-            {/* overflow-hidden + min-h-0 constrains SymbolList to the remaining height */}
-            <div className="flex-1 min-h-0 overflow-hidden">
-              <SymbolList />
-            </div>
-          </aside>
+          <>
+            <button
+              className="app-watchlist-backdrop"
+              onClick={() => setWatchlistOpen(false)}
+              aria-label="Close watchlist"
+            />
+            <aside className="app-watchlist w-52 flex flex-col flex-shrink-0">
+              <MarketInfo />
+              <div className="flex-1 min-h-0 overflow-hidden">
+                <SymbolList onSymbolSelect={() => {
+                  if (window.matchMedia('(max-width: 767px)').matches) setWatchlistOpen(false);
+                }} />
+              </div>
+            </aside>
+          </>
         )}
         <SidebarRail
           open={watchlistOpen}
@@ -91,6 +100,7 @@ export default function App() {
       <ToastStack />
       <AuthModal />
       <ProfileModal />
+      <MobileDock onToggleWatchlist={() => setWatchlistOpen((v) => !v)} />
     </div>
   );
 }

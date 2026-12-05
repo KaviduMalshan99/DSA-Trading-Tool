@@ -11,6 +11,10 @@ import { isPerp } from '../../utils/symbol';
 const MARKETS: MarketType[] = ['crypto', 'forex', 'stocks'];
 const SEARCH_DEBOUNCE_MS = 300;
 
+interface SymbolListProps {
+  onSymbolSelect?: () => void;
+}
+
 function PlusIcon() {
   return (
     <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" fill="none">
@@ -27,7 +31,7 @@ function CheckIcon() {
   );
 }
 
-export function SymbolList() {
+export function SymbolList({ onSymbolSelect }: SymbolListProps) {
   const { activeSymbol, activeMarket, setActiveSymbol, setMarket } = useMarketStore();
   const { symbols: watchlist, tagColors, addSymbol } = useWatchlistStore();
   const [search, setSearch] = useState('');
@@ -128,7 +132,7 @@ export function SymbolList() {
                     <div role="separator" className="mx-3 border-t border-[var(--border-color)]" />
                   )}
                   <div
-                    onClick={() => setActiveSymbol(sym)}
+                    onClick={() => { setActiveSymbol(sym); onSymbolSelect?.(); }}
                     className={`group w-full min-w-0 flex items-center gap-2 px-3 py-2 text-sm font-mono transition-colors border-l-2 cursor-pointer ${
                       activeSymbol === sym
                         ? 'bg-blue-600/20 text-blue-300 border-blue-500'

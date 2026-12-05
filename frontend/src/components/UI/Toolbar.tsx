@@ -10,6 +10,7 @@ import { ChartSettingsModal } from './ChartSettingsModal';
 import { PositionCalculator } from './PositionCalculator';
 import { AlertsManager } from './AlertsManager';
 import { AccountMenu } from '../Auth/AccountMenu';
+import { ReplayControls } from '../Chart/ReplayControls';
 
 interface ToolbarProps {
   chartRef:     React.RefObject<IChartApi | null>;
@@ -239,11 +240,12 @@ export function Toolbar({ chartRef, chartAreaRef }: ToolbarProps) {
   const redo = useActivePaneDrawings((s) => s.redo);
 
   return (
-    <header className="flex items-center justify-between px-4 py-1 bg-[var(--bg-panel)] border-b border-[var(--border-color)] select-none">
-      <div className="flex items-center">
+    <header className="app-topbar flex items-center justify-between px-4 py-1 bg-[var(--bg-panel)] border-b border-[var(--border-color)] select-none">
+      <div className="app-mobile-login"><AuthControls /></div>
+      <div className="app-brand flex items-center">
         <span className="text-blue-400 font-bold text-sm tracking-wide">Check Your Chart</span>
       </div>
-      <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+      <div className="app-topbar-actions flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
         <button
           onClick={undo}
           disabled={!canUndo}
@@ -283,9 +285,12 @@ export function Toolbar({ chartRef, chartAreaRef }: ToolbarProps) {
         >
           <GearIcon />
         </button>
-        <span>Real-Time Analytics Platform</span>
-        <div className="ml-2 pl-3 flex items-center border-l border-[var(--border-color)]">
+        <span className="app-hide-mobile">Real-Time Analytics Platform</span>
+        <div className="app-desktop-auth ml-2 pl-3 flex items-center border-l border-[var(--border-color)]">
           <AuthControls />
+        </div>
+        <div className="app-mobile-replay">
+          <ReplayControls compact />
         </div>
       </div>
       {settingsOpen && <ChartSettingsModal onClose={() => setSettingsOpen(false)} />}

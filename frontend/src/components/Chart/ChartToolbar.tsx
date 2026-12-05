@@ -125,12 +125,12 @@ function FavoriteIndicatorButtons() {
 
 export function ChartToolbar() {
   return (
-    <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 bg-[var(--bg-panel)] border-b border-[var(--border-color)]">
-      <TimeframeDropdown />
-      <FavoriteIntervalButtons />
-      <ChartTypeToggle />
-      <IndicatorsDropdown />
-      <FavoriteIndicatorButtons />
+    <div className="chart-toolbar flex flex-wrap items-center gap-2 px-3 py-1.5 bg-[var(--bg-panel)] border-b border-[var(--border-color)]">
+      <div className="chart-toolbar-timeframe"><TimeframeDropdown /></div>
+      <div className="chart-toolbar-favorite-intervals"><FavoriteIntervalButtons /></div>
+      <div className="chart-toolbar-type"><ChartTypeToggle /></div>
+      <div className="chart-toolbar-indicators"><IndicatorsDropdown /></div>
+      <div className="chart-toolbar-favorite-indicators"><FavoriteIndicatorButtons /></div>
 
       <ReplayControls />
     </div>
