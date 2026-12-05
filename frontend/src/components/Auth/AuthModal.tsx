@@ -174,7 +174,7 @@ function AuthDialog() {
     <div
       className="relative px-6 pt-5 pb-5 overflow-hidden flex-shrink-0"
       style={{
-        background: 'linear-gradient(180deg, rgba(33,150,243,0.10) 0%, rgba(33,150,243,0) 100%)',
+        background: 'linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 100%)',
         borderBottom: '1px solid var(--border-color-softer)',
       }}
     >

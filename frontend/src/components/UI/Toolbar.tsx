@@ -162,7 +162,7 @@ function SnapshotMenu({ chartRef, chartAreaRef }: ToolbarProps) {
             <button
               key={key}
               onClick={() => run(key)}
-              className="w-full text-left px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--accent)] hover:text-white"
+              className="w-full text-left px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)]"
             >
               {label}
             </button>
@@ -213,7 +213,7 @@ function AuthControls() {
     return (
       <button
         onClick={() => openAuthModal('login')}
-        className="w-[68px] h-[30px] inline-flex items-center justify-center gap-1.5 rounded-md text-xs font-medium text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--bg-panel)]"
+        className="w-[68px] h-[30px] inline-flex items-center justify-center gap-1.5 rounded-md text-xs font-medium text-[var(--accent-foreground)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--bg-panel)]"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
@@ -243,7 +243,7 @@ export function Toolbar({ chartRef, chartAreaRef }: ToolbarProps) {
     <header className="app-topbar flex items-center justify-between px-4 py-1 bg-[var(--bg-panel)] border-b border-[var(--border-color)] select-none">
       <div className="app-mobile-login"><AuthControls /></div>
       <div className="app-brand flex items-center">
-        <span className="text-blue-400 font-bold text-sm tracking-wide">Check Your Chart</span>
+        <span className="text-[var(--text-primary)] font-bold text-sm tracking-wide">Check Your Chart</span>
       </div>
       <div className="app-topbar-actions flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
         <button

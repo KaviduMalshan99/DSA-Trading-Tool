@@ -95,7 +95,7 @@ export function SymbolList({ onSymbolSelect }: SymbolListProps) {
             onClick={() => setMarket(m)}
             className={`flex-1 py-1 rounded text-xs capitalize font-medium transition-colors ${
               activeMarket === m
-                ? 'bg-blue-600 text-white'
+                ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
                 : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)]'
             }`}
           >
@@ -111,7 +111,7 @@ export function SymbolList({ onSymbolSelect }: SymbolListProps) {
             placeholder="Search..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="m-2 px-2 py-1 text-sm bg-[var(--bg-panel)] border border-[var(--border-color)] rounded text-[var(--text-secondary)] outline-none focus:border-blue-500 themed-placeholder"
+            className="m-2 px-2 py-1 text-sm bg-[var(--bg-panel)] border border-[var(--border-color)] rounded text-[var(--text-secondary)] outline-none focus:border-[var(--accent)] themed-placeholder"
           />
 
           <div className="flex-1 overflow-y-auto">
@@ -135,7 +135,7 @@ export function SymbolList({ onSymbolSelect }: SymbolListProps) {
                     onClick={() => { setActiveSymbol(sym); onSymbolSelect?.(); }}
                     className={`group w-full min-w-0 flex items-center gap-2 px-3 py-2 text-sm font-mono transition-colors border-l-2 cursor-pointer ${
                       activeSymbol === sym
-                        ? 'bg-blue-600/20 text-blue-300 border-blue-500'
+                        ? 'bg-[var(--accent)] text-[var(--accent-foreground)] border-[var(--accent)]'
                         : 'text-[var(--text-secondary)] hover:bg-[var(--bg-panel)] border-transparent'
                     }`}
                   >
@@ -152,7 +152,7 @@ export function SymbolList({ onSymbolSelect }: SymbolListProps) {
                       {isSearching && isPerp(sym) && (
                         <span
                           className="flex-shrink-0 px-1.5 py-px rounded-full text-[9px] font-sans font-medium leading-tight"
-                          style={{ color: 'var(--accent)', background: 'rgba(33,150,243,0.12)' }}
+                          style={{ color: 'var(--accent)', background: 'color-mix(in srgb, var(--accent) 12%, transparent)' }}
                           title="USD-M perpetual futures"
                         >
                           PERP
@@ -165,7 +165,7 @@ export function SymbolList({ onSymbolSelect }: SymbolListProps) {
                         disabled={inWatchlist}
                         title={inWatchlist ? 'Already in watchlist' : 'Add to watchlist'}
                         className={`w-5 h-5 flex items-center justify-center rounded-full flex-shrink-0 ${
-                          inWatchlist ? 'text-emerald-500' : 'text-[var(--text-muted)] hover:text-white hover:bg-blue-600'
+                          inWatchlist ? 'text-emerald-500' : 'text-[var(--text-muted)] hover:text-[var(--accent-foreground)] hover:bg-[var(--accent)]'
                         }`}
                       >
                         {inWatchlist ? <CheckIcon /> : <PlusIcon />}

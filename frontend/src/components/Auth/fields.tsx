@@ -97,7 +97,7 @@ export function FieldError({ id, message }: { id: string; message?: string }) {
 export function Banner({ tone = 'error', children }: { tone?: 'error' | 'info'; children: ReactNode }) {
   const style = tone === 'error'
     ? { background: 'rgba(248,81,73,0.1)', border: '1px solid rgba(248,81,73,0.4)', color: ERROR_COLOR }
-    : { background: 'rgba(33,150,243,0.1)', border: '1px solid rgba(33,150,243,0.35)', color: 'var(--text-secondary)' };
+    : { background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.35)', color: 'var(--text-secondary)' };
   return (
     <div role={tone === 'error' ? 'alert' : 'status'} className="px-3 py-2 rounded-md text-xs leading-snug" style={style}>
       {children}
@@ -114,7 +114,7 @@ export const FIELD_STYLES = `
     border-radius: 6px; background: var(--bg-app); border: 1px solid var(--border-color);
     color: var(--text-muted); transition: border-color 120ms, box-shadow 120ms;
   }
-  .cyc-field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(33,150,243,0.18); color: var(--accent); }
+  .cyc-field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,255,255,0.18); color: var(--accent); }
   .cyc-field[data-invalid='true'] { border-color: ${ERROR_COLOR}; }
   .cyc-field[data-invalid='true']:focus-within { box-shadow: 0 0 0 3px rgba(248,81,73,0.18); }
   .cyc-field[data-disabled='true'] { opacity: 0.7; }
@@ -239,7 +239,7 @@ export function StrengthMeter({ password }: { password: string }) {
 // ── Buttons ───────────────────────────────────────────────────────────────────
 
 export const primaryButtonClass =
-  'inline-flex items-center justify-center gap-2 h-9 px-4 rounded-md text-sm font-medium text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-panel-alt)] disabled:opacity-60 disabled:cursor-default disabled:hover:bg-[var(--accent)]';
+  'inline-flex items-center justify-center gap-2 h-9 px-4 rounded-md text-sm font-medium text-[var(--accent-foreground)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-panel-alt)] disabled:opacity-60 disabled:cursor-default disabled:hover:bg-[var(--accent)]';
 
 export const secondaryButtonClass =
   'inline-flex items-center justify-center gap-2 h-9 px-4 rounded-md text-sm text-[var(--text-secondary)] bg-transparent border border-[var(--border-color)] hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-60 disabled:cursor-default';

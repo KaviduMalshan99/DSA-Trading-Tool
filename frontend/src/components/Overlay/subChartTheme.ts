@@ -10,8 +10,8 @@ export function subChartThemeOptions(theme: Theme) {
   const gridHorz = theme === 'dark' ? '#1a2030' : '#e0e3eb';
   const text = theme === 'dark' ? '#c9d1d9' : '#4b5563';
   const border = theme === 'dark' ? '#21262d' : '#d1d4dc';
-  const crosshair = theme === 'dark' ? '#3b82f6' : '#2196f3';
-  const crosshairLabelBg = theme === 'dark' ? '#1e3a5f' : '#d6e8fb';
+  const crosshair = theme === 'dark' ? '#ffffff' : '#131722';
+  const crosshairLabelBg = theme === 'dark' ? '#303030' : '#e5e5e5';
   return {
     layout: {
       background: { color: 'transparent' },

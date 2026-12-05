@@ -4,6 +4,8 @@ import { TimeframeDropdown } from '../UI/TimeframeDropdown';
 import { IndicatorsDropdown, INDICATOR_ITEMS } from '../UI/IndicatorsDropdown';
 import { useIndicatorStore } from '../../store/indicatorStore';
 import { ReplayControls } from './ReplayControls';
+import { CoinIcon } from '../UI/CoinIcon';
+import { getExchange } from '../../utils/exchange';
 
 function CandlesIcon() {
   return (
@@ -43,7 +45,7 @@ function ChartTypeToggle() {
           aria-pressed={chartType === key}
           className={`w-7 h-6 flex items-center justify-center transition-colors ${
             chartType === key
-              ? 'bg-[var(--accent)] text-white'
+              ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
               : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
           }`}
         >
@@ -73,7 +75,7 @@ function FavoriteIntervalButtons() {
           aria-pressed={activeInterval === iv}
           className={`px-2 py-0.5 rounded text-xs font-medium transition-colors ${
             activeInterval === iv
-              ? 'bg-[var(--accent)] text-white'
+              ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
               : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
           }`}
         >
@@ -111,7 +113,7 @@ function FavoriteIndicatorButtons() {
             title={item.label}
             className={`px-2 py-0.5 rounded text-xs font-medium transition-colors ${
               active
-                ? 'bg-[var(--accent)] text-white'
+                ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
             }`}
           >
@@ -123,9 +125,26 @@ function FavoriteIndicatorButtons() {
   );
 }
 
-export function ChartToolbar() {
+export function ChartToolbar({ onOpenWatchlist }: { onOpenWatchlist: () => void }) {
+  const activeSymbol = useMarketStore((s) => s.activeSymbol);
+  const exchange = getExchange(activeSymbol);
+
   return (
     <div className="chart-toolbar flex flex-wrap items-center gap-2 px-3 py-1.5 bg-[var(--bg-panel)] border-b border-[var(--border-color)]">
+      <button
+        onClick={onOpenWatchlist}
+        title="Choose symbol"
+        aria-label={`Choose symbol, current ${activeSymbol}`}
+        className="chart-toolbar-symbol flex items-center gap-2 px-2 py-1 rounded text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+      >
+        <CoinIcon symbol={activeSymbol} size={19} />
+        <span>{activeSymbol}</span>
+        {exchange && <span className="text-[10px] font-normal text-[var(--text-muted)]">{exchange}</span>}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+      <span className="chart-toolbar-divider" aria-hidden="true" />
       <div className="chart-toolbar-timeframe"><TimeframeDropdown /></div>
       <div className="chart-toolbar-favorite-intervals"><FavoriteIntervalButtons /></div>
       <div className="chart-toolbar-type"><ChartTypeToggle /></div>

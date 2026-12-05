@@ -113,7 +113,7 @@ export const FavoritesToolbar = memo(function FavoritesToolbar() {
             className={`
               w-9 h-9 flex items-center justify-center rounded transition-colors [&_svg]:w-5 [&_svg]:h-5
               ${activeTool === tool
-                ? 'bg-[var(--accent)] text-white'
+                ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
                 : allowed
                   ? 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
                   : 'text-[var(--text-muted)]'}

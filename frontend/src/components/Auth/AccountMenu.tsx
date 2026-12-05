@@ -169,7 +169,7 @@ export function AccountMenu({ user }: { user: AuthUser }) {
                   onMouseEnter={() => setActive(i)}
                   className={`w-full flex items-center gap-2.5 px-3 py-1.5 text-xs text-left outline-none ${
                     i === active
-                      ? 'bg-[var(--accent)] text-white'
+                      ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
                       : item.danger ? 'text-[#f85149]' : 'text-[var(--text-secondary)]'
                   }`}
                 >

@@ -69,6 +69,7 @@ export default function App() {
             sharedChartRef={sharedChartRef}
             sharedSeriesRef={sharedSeriesRef}
             chartAreaRef={chartAreaRef}
+            onOpenWatchlist={() => setWatchlistOpen(true)}
           />
         </main>
         {watchlistOpen && (
@@ -93,7 +94,7 @@ export default function App() {
           onToggle={() => setWatchlistOpen((v) => !v)}
         />
       </div>
-      <StatusBar />
+      <StatusBar chartRef={sharedChartRef} />
       {/* Always mounted — alerts must keep firing regardless of which
           panels/modals are open, so this isn't gated behind any toggle. */}
       <AlertsEngine />

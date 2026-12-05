@@ -93,7 +93,7 @@ export function AlertsManager({ onClose }: Props) {
 
           <button
             onClick={handleAdd}
-            className="w-full px-4 py-1.5 rounded text-sm text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)] mb-4"
+            className="w-full px-4 py-1.5 rounded text-sm text-[var(--accent-foreground)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] mb-4"
           >
             Add Alert
           </button>
@@ -153,7 +153,7 @@ export function AlertsManager({ onClose }: Props) {
         </div>
 
         <div className="flex items-center justify-end px-4 py-3" style={{ borderTop: '1px solid var(--border-color-softer)' }}>
-          <button onClick={onClose} className="px-4 py-1.5 rounded text-sm text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)]">
+          <button onClick={onClose} className="px-4 py-1.5 rounded text-sm text-[var(--accent-foreground)] bg-[var(--accent)] hover:bg-[var(--accent-hover)]">
             Done
           </button>
         </div>

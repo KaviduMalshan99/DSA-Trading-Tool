@@ -6,7 +6,7 @@ import { useReplayStore } from '../../store/replayStore';
 import { useCandleStyleStore, type CandleStyle } from '../../store/candleStyleStore';
 import { useThemeStore, type Theme } from '../../store/themeStore';
 import { useChartSync } from '../../hooks/useChartSync';
-import { setSeriesData, updateSeriesBar } from '../../utils/chartSeriesFeed';
+import { setSeriesData, toVolumeBar, updateSeriesBar } from '../../utils/chartSeriesFeed';
 import { decimalsForPrice, formatPrice } from '../../utils/priceFormat';
 import { usePerpTick } from '../../utils/symbol';
 import type { Candle } from '../../types/market';
@@ -17,8 +17,8 @@ function chartThemeOptions(theme: Theme) {
   const grid = theme === 'dark' ? '#161b22' : '#e0e3eb';
   const text = theme === 'dark' ? '#c9d1d9' : '#4b5563';
   const border = theme === 'dark' ? '#21262d' : '#d1d4dc';
-  const crosshair = theme === 'dark' ? '#3b82f6' : '#2196f3';
-  const crosshairLabelBg = theme === 'dark' ? '#1e3a5f' : '#d6e8fb';
+  const crosshair = theme === 'dark' ? '#ffffff' : '#131722';
+  const crosshairLabelBg = theme === 'dark' ? '#303030' : '#e5e5e5';
   return {
     layout: {
       background: { color: 'transparent' },
@@ -37,9 +37,17 @@ function chartThemeOptions(theme: Theme) {
   };
 }
 
+function lineSeriesColor(theme: Theme) {
+  return theme === 'dark' ? '#ffffff' : '#131722';
+}
+
+function currentVolumeColors() {
+  const { upColor, downColor } = useCandleStyleStore.getState();
+  return { up: upColor, down: downColor };
+}
+
 const WS_BASE = import.meta.env.VITE_WS_URL ?? 'ws://localhost:8000';
 
-const LINE_COLOR = '#2196F3';
 const TRANSPARENT = 'rgba(0,0,0,0)';
 
 // Candlestick options for the current chart mode. The candle series is never
@@ -68,16 +76,21 @@ interface TradingChartProps {
   sharedChartRef?: React.MutableRefObject<IChartApi | null>;
   /** Lifted ref so overlays and drawings can call priceToCoordinate on the candlestick series. */
   sharedSeriesRef?: React.MutableRefObject<ISeriesApi<'Candlestick'> | null>;
+  sharedVolumeSeriesRef?: React.MutableRefObject<ISeriesApi<'Histogram'> | null>;
   /** Lifted ref to the additive close-price line series (shown in 'line' chart mode). */
   sharedLineSeriesRef?: React.MutableRefObject<ISeriesApi<'Line'> | null>;
 }
 
-export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedLineSeriesRef }: TradingChartProps) {
+type CandleReadout = Pick<Candle, 'o' | 'h' | 'l' | 'c' | 'v'>;
+
+export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedVolumeSeriesRef, sharedLineSeriesRef }: TradingChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
   const lineSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const volumeSeriesRef = useRef<ISeriesApi<'Histogram'> | null>(null);
   const [currentPrice, setCurrentPrice] = useState<number | null>(null);
+  const [hoveredCandle, setHoveredCandle] = useState<CandleReadout | null>(null);
   const [connected, setConnected] = useState(false);
 
   // Scroll-back pagination state — refs so the logical-range-change listener
@@ -94,7 +107,7 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedLineSeries
   // default, without calling applyOptions on every single tick.
   const appliedDecimalsRef = useRef<string | null>(null);
 
-  const { activeSymbol, activeInterval, setCandles, appendCandle, prependCandles } = useMarketStore();
+  const { activeSymbol, activeInterval, candles, setCandles, appendCandle, prependCandles } = useMarketStore();
   const { onRangeChange, onCrosshairMove } = useChartSync();
   const chartType = useChartStore((s) => s.chartType);
   const logScale = useChartStore((s) => s.logScale);
@@ -104,6 +117,14 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedLineSeries
   const replayCursorTime = useReplayStore((s) => s.cursorTime);
   // Perpetuals display at their tick's decimals (BTCUSDT.P → 0.1); null for spot.
   const perpTick = usePerpTick(activeSymbol);
+  const fallbackCandle = replayActive && replayCursorTime != null
+    ? candles.find((candle) => candle.t === replayCursorTime) ?? candles.at(-1)
+    : candles.at(-1);
+  const displayCandle = hoveredCandle ?? fallbackCandle;
+  const displayPrice = hoveredCandle?.c ?? currentPrice;
+  const formatSymbolPrice = (price: number) => (
+    perpTick ? formatPrice(price, perpTick.decimals) : formatPrice(price)
+  );
 
   // While in replay, pin the legend price to the cursor bar's close instead
   // of whatever the live feed is doing in the background.
@@ -168,9 +189,19 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedLineSeries
     // it draws on top; fed alongside them via utils/chartSeriesFeed.
     const lineSeries = chart.addLineSeries({
       visible: typeNow === 'line',
-      color: LINE_COLOR,
+      color: lineSeriesColor(theme),
       lineWidth: 2,
       priceLineVisible: true,
+    });
+    const volumeSeries = chart.addHistogramSeries({
+      color: style.upColor,
+      priceScaleId: '',
+      priceFormat: { type: 'volume' },
+      lastValueVisible: false,
+      priceLineVisible: false,
+    });
+    volumeSeries.priceScale().applyOptions({
+      scaleMargins: { top: 0.82, bottom: 0 },
     });
 
     chart.timeScale().subscribeVisibleTimeRangeChange((range) => {
@@ -202,9 +233,46 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedLineSeries
     });
 
     chart.subscribeCrosshairMove((param) => {
-      const price = param.seriesData.get(series);
+      const candleData = param.seriesData.get(series);
+      if (
+        param.time != null &&
+        candleData &&
+        'open' in candleData &&
+        typeof candleData.open === 'number' &&
+        typeof candleData.high === 'number' &&
+        typeof candleData.low === 'number' &&
+        typeof candleData.close === 'number'
+      ) {
+        const volumeData = param.seriesData.get(volumeSeries);
+        const volume = volumeData && 'value' in volumeData && typeof volumeData.value === 'number'
+          ? volumeData.value
+          : 0;
+        const nextCandle = {
+          o: candleData.open,
+          h: candleData.high,
+          l: candleData.low,
+          c: candleData.close,
+          v: volume,
+        };
+        setHoveredCandle((previous) => (
+          previous &&
+          previous.o === nextCandle.o &&
+          previous.h === nextCandle.h &&
+          previous.l === nextCandle.l &&
+          previous.c === nextCandle.c &&
+          previous.v === nextCandle.v
+            ? previous
+            : nextCandle
+        ));
+      } else {
+        setHoveredCandle((previous) => previous ? null : previous);
+      }
+
+      const price = candleData && 'close' in candleData && typeof candleData.close === 'number'
+        ? candleData.close
+        : null;
       onCrosshairMove(
-        price ? (price as { close: number }).close : null,
+        price,
         param.time ? (param.time as number) : null
       );
     });
@@ -212,8 +280,10 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedLineSeries
     chartRef.current = chart;
     seriesRef.current = series;
     lineSeriesRef.current = lineSeries;
+    volumeSeriesRef.current = volumeSeries;
     if (sharedChartRef)  sharedChartRef.current  = chart;
     if (sharedSeriesRef) sharedSeriesRef.current = series;
+    if (sharedVolumeSeriesRef) sharedVolumeSeriesRef.current = volumeSeries;
     if (sharedLineSeriesRef) sharedLineSeriesRef.current = lineSeries;
 
     const observer = new ResizeObserver(() => {
@@ -227,16 +297,19 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedLineSeries
 
     return () => {
       if (loadMoreDebounceTimer) clearTimeout(loadMoreDebounceTimer);
+      setHoveredCandle(null);
       observer.disconnect();
       chart.remove();
       chartRef.current = null;
       seriesRef.current = null;
       lineSeriesRef.current = null;
+      volumeSeriesRef.current = null;
       if (sharedChartRef)  sharedChartRef.current  = null;
       if (sharedSeriesRef) sharedSeriesRef.current = null;
+      if (sharedVolumeSeriesRef) sharedVolumeSeriesRef.current = null;
       if (sharedLineSeriesRef) sharedLineSeriesRef.current = null;
     };
-  }, [onRangeChange, onCrosshairMove, sharedChartRef, sharedSeriesRef, sharedLineSeriesRef]);
+  }, [onRangeChange, onCrosshairMove, sharedChartRef, sharedSeriesRef, sharedVolumeSeriesRef, sharedLineSeriesRef]);
 
   // Re-skin the native chart (grid/axis/crosshair colors) on theme change without
   // recreating the chart, so zoom/pan state and data survive the switch.
@@ -253,6 +326,7 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedLineSeries
       rightPriceScale: themeOpts.rightPriceScale,
       timeScale: themeOpts.timeScale,
     });
+    lineSeriesRef.current?.applyOptions({ color: lineSeriesColor(theme) });
   }, [theme]);
 
   // Log/linear toggle (PriceScaleButtons). Followed by a no-op logical-range
@@ -290,14 +364,22 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedLineSeries
   ]);
 
   useEffect(() => {
+    if (!volumeSeriesRef.current) return;
+    const colors = { up: candleStyle.upColor, down: candleStyle.downColor };
+    const volumeCandles = useMarketStore.getState().candles;
+    volumeSeriesRef.current.setData(volumeCandles.map((candle) => toVolumeBar(candle, colors)));
+  }, [candleStyle.upColor, candleStyle.downColor]);
+
+  useEffect(() => {
     // Switching symbol/interval invalidates any in-progress replay (it was
     // paused over the old dataset) — drop back to live cleanly rather than
     // leaving a stale replay session pointed at candles that no longer apply.
     useReplayStore.getState().exitReplay();
 
     // Clear stale data immediately so the old symbol doesn't linger
-    setSeriesData(seriesRef.current, lineSeriesRef.current, []);
+    setSeriesData(seriesRef.current, lineSeriesRef.current, [], volumeSeriesRef.current, currentVolumeColors());
     setCurrentPrice(null);
+    setHoveredCandle(null);
     setConnected(false);
     oldestTimeRef.current = null;
     loadingMoreRef.current = false;
@@ -329,7 +411,7 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedLineSeries
             oldestTimeRef.current = msg.candles[0]?.t ?? null;
             reachedStartRef.current = msg.candles.length === 0;
             if (seriesRef.current) {
-              setSeriesData(seriesRef.current, lineSeriesRef.current, msg.candles);
+              setSeriesData(seriesRef.current, lineSeriesRef.current, msg.candles, volumeSeriesRef.current, currentVolumeColors());
               // scrollToRealTime() alone isn't reliable here: if the user had
               // zoomed to an extreme bar spacing on a *previous* symbol, that
               // zoom carries over (the chart instance isn't recreated on
@@ -378,7 +460,7 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedLineSeries
               // by however many bars were just prepended, so the user's scroll
               // position doesn't jump.
               const prevRange = chartRef.current.timeScale().getVisibleLogicalRange();
-              setSeriesData(seriesRef.current, lineSeriesRef.current, merged);
+              setSeriesData(seriesRef.current, lineSeriesRef.current, merged, volumeSeriesRef.current, currentVolumeColors());
               if (prevRange) {
                 chartRef.current.timeScale().setVisibleLogicalRange({
                   from: prevRange.from + added,
@@ -395,7 +477,7 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedLineSeries
             const inReplay = useReplayStore.getState().isActive;
             if (!inReplay) {
               if (seriesRef.current) {
-                updateSeriesBar(seriesRef.current, lineSeriesRef.current, c);
+                updateSeriesBar(seriesRef.current, lineSeriesRef.current, c, volumeSeriesRef.current, currentVolumeColors());
               }
               setCurrentPrice(c.c);
             }
@@ -429,28 +511,40 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedLineSeries
   }, [activeSymbol, activeInterval, setCandles, appendCandle, prependCandles]);
 
   const exchange = getExchange(activeSymbol);
+  const candleUp = displayCandle ? displayCandle.c >= displayCandle.o : true;
+  const candleChangePercent = displayCandle && displayCandle.o !== 0
+    ? ((displayCandle.c - displayCandle.o) / displayCandle.o) * 100
+    : null;
 
   return (
     <div className="relative w-full h-full z-10">
-      <div className="absolute top-2 left-3 z-10 flex items-center gap-3 pointer-events-none select-none">
+      <div className="absolute top-2 left-3 z-10 flex flex-wrap items-center gap-x-3 gap-y-1 pointer-events-none select-none">
         <span className="flex items-center gap-1.5">
           <CoinIcon symbol={activeSymbol} size={18} />
-          <span className="text-[var(--chart-text)] text-sm font-semibold tracking-wider">
-            {activeSymbol}
-          </span>
+          <span className="text-[var(--chart-text)] text-sm font-semibold tracking-wider">{activeSymbol}</span>
+          {exchange && <span className="text-[var(--text-muted)] text-xs">· {exchange}</span>}
+          <span className="text-[var(--text-muted)] text-xs">· {activeInterval}</span>
         </span>
-        <span className="text-[var(--text-muted)] text-xs">{activeInterval}</span>
-        {exchange && <span className="text-[var(--text-muted)] text-xs">{exchange}</span>}
-        {currentPrice !== null && (
-          <span className="text-[#26a641] text-sm font-mono font-bold">
-            {perpTick ? formatPrice(currentPrice, perpTick.decimals) : formatPrice(currentPrice)}
+        {displayCandle && (
+          <span className={`text-xs font-mono ${candleUp ? 'text-[#089981]' : 'text-[#F23645]'}`}>
+            O {formatSymbolPrice(displayCandle.o)} H {formatSymbolPrice(displayCandle.h)} L {formatSymbolPrice(displayCandle.l)} C {formatSymbolPrice(displayCandle.c)}
+            {candleChangePercent !== null && ` ${candleChangePercent >= 0 ? '+' : ''}${candleChangePercent.toFixed(2)}%`}
           </span>
         )}
-        <span
-          className={`w-1.5 h-1.5 rounded-full ${connected ? 'bg-[#26a641]' : 'bg-[#f85149]'}`}
-          title={connected ? 'Live' : 'Reconnecting…'}
-        />
+        {displayPrice !== null && (
+          <span className={`text-sm font-mono font-bold ${candleUp ? 'text-[#089981]' : 'text-[#F23645]'}`}>
+            {formatSymbolPrice(displayPrice)}
+          </span>
+        )}
+        <span className={`w-1.5 h-1.5 rounded-full ${connected ? 'bg-[#089981]' : 'bg-[#F23645]'}`} title={connected ? 'Live' : 'Reconnecting…'} />
       </div>
+      {displayCandle && (
+        <div className="absolute top-8 left-3 z-10 pointer-events-none select-none text-xs font-mono text-[var(--text-muted)]">
+          Volume <span className={candleUp ? 'text-[#089981]' : 'text-[#F23645]'}>
+            {displayCandle.v.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+          </span>
+        </div>
+      )}
       <div ref={containerRef} data-tv-chart-root className="w-full h-full" />
     </div>
   );

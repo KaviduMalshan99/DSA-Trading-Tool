@@ -20,7 +20,7 @@ function ThemeRow() {
             className="px-3 py-1 rounded text-xs"
             style={{
               background: theme === value ? 'var(--accent)' : 'transparent',
-              color: theme === value ? '#ffffff' : 'var(--text-muted)',
+              color: theme === value ? 'var(--accent-foreground)' : 'var(--text-muted)',
             }}
           >
             {label}
@@ -136,7 +136,7 @@ export function ChartSettingsModal({ onClose }: Props) {
             <button onClick={handleCancel} className="px-4 py-1.5 rounded text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-hover-alt)]">
               Cancel
             </button>
-            <button onClick={onClose} className="px-4 py-1.5 rounded text-sm text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)]">
+            <button onClick={onClose} className="px-4 py-1.5 rounded text-sm text-[var(--accent-foreground)] bg-[var(--accent)] hover:bg-[var(--accent-hover)]">
               Ok
             </button>
           </div>

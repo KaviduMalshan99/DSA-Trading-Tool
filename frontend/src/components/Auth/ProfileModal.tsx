@@ -525,7 +525,7 @@ function CountrySelect({ id, value, onChange }: { id: string; value: string; onC
                 onClick={() => pick(c)}
                 onMouseEnter={() => setActive(i)}
                 className={`flex items-center gap-2 px-3 py-1.5 text-xs cursor-pointer ${
-                  i === active ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)]'
+                  i === active ? 'bg-[var(--accent)] text-[var(--accent-foreground)]' : 'text-[var(--text-secondary)]'
                 }`}
               >
                 <span className="flex-1 truncate">{c.name}</span>

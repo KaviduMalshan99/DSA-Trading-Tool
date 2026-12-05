@@ -1,7 +1,7 @@
 import type { Plan } from '../../services/api';
 
 const PLAN_META: Record<Plan, { label: string; color: string; background: string }> = {
-  trial: { label: 'Free trial', color: 'var(--accent)', background: 'rgba(33,150,243,0.12)' },
+  trial: { label: 'Free trial', color: 'var(--accent)', background: 'rgba(255,255,255,0.12)' },
   active: { label: 'Active', color: '#26a641', background: 'rgba(38,166,65,0.12)' },
   expired: { label: 'Expired', color: '#f85149', background: 'rgba(248,81,73,0.12)' },
 };

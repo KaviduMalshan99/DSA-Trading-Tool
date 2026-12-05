@@ -22,21 +22,22 @@ export interface ChartContainerProps {
   sharedChartRef:  React.RefObject<IChartApi | null>;
   sharedSeriesRef: React.RefObject<ISeriesApi<'Candlestick'> | null>;
   chartAreaRef:    React.RefObject<HTMLDivElement>;
+  onOpenWatchlist: () => void;
 }
 
-export function ChartContainer({ sharedChartRef, sharedSeriesRef, chartAreaRef }: ChartContainerProps) {
+export function ChartContainer({ sharedChartRef, sharedSeriesRef, chartAreaRef, onOpenWatchlist }: ChartContainerProps) {
   const activeIndicators = useIndicatorStore((s) => s.activeIndicators);
   const timezone         = useTimezoneStore((s) => s.timezone);
   // Chart column (chart area + bottom panels) — SubPanelSlot measures it to
   // turn divider drag distance into a height ratio.
   const wrapperRef = useRef<HTMLDivElement>(null);
-  // The line-mode series is only shared between TradingChart and ReplayEngine
-  // (both mounted here), so it's owned here rather than lifted to App.
+  // Line and volume series refs are shared between the chart and ReplayEngine.
   const sharedLineSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const sharedVolumeSeriesRef = useRef<ISeriesApi<'Histogram'> | null>(null);
 
   return (
     <div className="chart-container flex flex-col h-full">
-      <ChartToolbar />
+      <ChartToolbar onOpenWatchlist={onOpenWatchlist} />
 
       {/* Drawing toolbar + chart area side by side */}
       <div className="chart-body flex flex-1 overflow-hidden" style={{ minHeight: 0 }}>
@@ -52,6 +53,7 @@ export function ChartContainer({ sharedChartRef, sharedSeriesRef, chartAreaRef }
         <TradingChart
           sharedChartRef={sharedChartRef}
           sharedSeriesRef={sharedSeriesRef}
+          sharedVolumeSeriesRef={sharedVolumeSeriesRef}
           sharedLineSeriesRef={sharedLineSeriesRef}
         />
 
@@ -61,6 +63,7 @@ export function ChartContainer({ sharedChartRef, sharedSeriesRef, chartAreaRef }
         <ReplayEngine
           sharedChartRef={sharedChartRef}
           sharedSeriesRef={sharedSeriesRef}
+          sharedVolumeSeriesRef={sharedVolumeSeriesRef}
           sharedLineSeriesRef={sharedLineSeriesRef}
         />
 

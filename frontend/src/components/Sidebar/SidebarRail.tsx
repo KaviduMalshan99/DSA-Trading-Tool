@@ -22,7 +22,7 @@ export function SidebarRail({ open, onToggle }: Props) {
         onClick={onToggle}
         title="Watchlist"
         className={`w-9 h-9 flex items-center justify-center rounded transition-colors ${
-          open ? 'bg-blue-600 text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+          open ? 'bg-[var(--accent)] text-[var(--accent-foreground)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
         }`}
       >
         <WatchlistIcon />

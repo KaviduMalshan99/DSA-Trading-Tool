@@ -13,7 +13,6 @@ export interface CandleStyle {
   wickVisible: boolean;
 }
 
-// TradingView's own default candle colors.
 const DEFAULT_STYLE: CandleStyle = {
   upColor: '#089981',
   downColor: '#F23645',

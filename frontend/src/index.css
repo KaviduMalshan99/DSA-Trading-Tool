@@ -18,16 +18,17 @@
   --text-secondary: #d1d4dc;
   --text-tertiary: #c9d1d9;
   --text-muted: #8b949e;
-  --accent: #2196f3;
-  --accent-hover: #1976d2;
+  --accent: #ffffff;
+  --accent-hover: #d9d9d9;
+  --accent-foreground: #111111;
   --scrollbar-track: #0d1117;
   --scrollbar-thumb: #30363d;
 
   --chart-grid: #161b22;
   --chart-text: #c9d1d9;
   --chart-border: #21262d;
-  --chart-crosshair: #3b82f6;
-  --chart-crosshair-label-bg: #1e3a5f;
+  --chart-crosshair: #ffffff;
+  --chart-crosshair-label-bg: #303030;
 }
 
 :root[data-theme='light'] {
@@ -43,16 +44,17 @@
   --text-secondary: #131722;
   --text-tertiary: #4b5563;
   --text-muted: #6b7280;
-  --accent: #2196f3;
-  --accent-hover: #1976d2;
+  --accent: #131722;
+  --accent-hover: #2a2a2a;
+  --accent-foreground: #ffffff;
   --scrollbar-track: #f0f3fa;
   --scrollbar-thumb: #d1d4dc;
 
   --chart-grid: #e0e3eb;
   --chart-text: #4b5563;
   --chart-border: #d1d4dc;
-  --chart-crosshair: #2196f3;
-  --chart-crosshair-label-bg: #d6e8fb;
+  --chart-crosshair: #131722;
+  --chart-crosshair-label-bg: #e5e5e5;
 }
 
 * {
@@ -89,6 +91,102 @@ body {
 
 .themed-placeholder::placeholder {
   color: var(--text-muted);
+}
+
+.chart-toolbar {
+  position: relative;
+  z-index: 50;
+  flex: 0 0 auto;
+  min-height: 42px;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.chart-toolbar-symbol,
+.chart-toolbar-timeframe,
+.chart-toolbar-favorite-intervals,
+.chart-toolbar-type,
+.chart-toolbar-indicators,
+.chart-toolbar-favorite-indicators {
+  flex: 0 0 auto;
+}
+
+.chart-toolbar-divider {
+  width: 1px;
+  height: 24px;
+  flex: 0 0 1px;
+  background: var(--border-color);
+}
+
+.app-statusbar {
+  flex: 0 0 auto;
+  min-height: 32px;
+}
+
+.status-range-buttons {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.status-range-button {
+  padding: 4px 7px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.status-range-button:hover:not(:disabled),
+.status-range-button.is-active {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.status-range-button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.status-connection {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: #089981;
+}
+
+.status-connection.is-loading {
+  background: #d29922;
+  animation: status-pulse 1.2s ease-in-out infinite;
+}
+
+.status-candle-count {
+  white-space: nowrap;
+}
+
+.statusbar-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.status-clock {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+@keyframes status-pulse {
+  50% { opacity: 0.45; }
 }
 
 /* The chart area carries cursor:none for Cross/Dot/Demonstration; overlays

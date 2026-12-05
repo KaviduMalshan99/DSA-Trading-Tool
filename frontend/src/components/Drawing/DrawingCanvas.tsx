@@ -1,5 +1,5 @@
 import { useEffect, useRef, useCallback, useState, memo } from 'react';
-import type { IChartApi } from 'lightweight-charts';
+import type { IChartApi, MouseEventParams } from 'lightweight-charts';
 import { useShallow } from 'zustand/react/shallow';
 import { useDrawingTools, newDrawingId, CURSOR_MODES, type Drawing, type DrawingTool, type FibExtend, type PatternType, type PatternDrawing } from '../../store/drawingStore';
 import {
@@ -149,11 +149,10 @@ const PATTERN_POINT_LABELS: Record<PatternType, string[]> = {
   headShoulders: ['LS', '', 'H', '', 'RS'],
 };
 
-// Cross/Dot/Demonstration draw their own bar-snapped crosshair in the render
-// loop, so the OS cursor is hidden for them — otherwise the native cursor sits
-// at the raw pointer, up to half a bar away from the snapped overlay.
+// Cross keeps the native cursor visible as a reliable pointer affordance;
+// Dot and Demonstration use their custom canvas cursors.
 const CURSOR_STYLE: Record<string, string> = {
-  cross: 'none',
+  cross: 'crosshair',
   dot: 'none',
   arrow: 'default',
   demonstration: 'none',
@@ -1643,7 +1642,7 @@ function renderDrawing(
 
     const baseColor = d.color ?? '#2196F3';
     const lineStroke = eraserHover ? '#f85149'
-      : selected && d.color == null ? '#64B5F6'
+      : selected && d.color == null ? '#2196F3'
       : hexToRgba(baseColor, d.opacity ?? 100);
 
     ctx.strokeStyle = lineStroke;
@@ -1702,7 +1701,7 @@ function renderDrawing(
 
     const baseColor = d.color ?? '#2196F3';
     const lineStroke = eraserHover ? '#f85149'
-      : selected && d.color == null ? '#64B5F6'
+      : selected && d.color == null ? '#2196F3'
       : hexToRgba(baseColor, d.opacity ?? 100);
 
     ctx.strokeStyle = lineStroke;
@@ -5614,7 +5613,7 @@ export const DrawingCanvas = memo(function DrawingCanvas() {
         const y = price != null ? priceToY(series, price) : null;
 
         ctx.save();
-        ctx.strokeStyle = 'rgba(59,130,246,0.95)';
+        ctx.strokeStyle = 'rgba(33,150,243,0.95)';
         ctx.lineWidth = 1.2;
         ctx.setLineDash([4, 3]);
 
@@ -5643,7 +5642,7 @@ export const DrawingCanvas = memo(function DrawingCanvas() {
         }
 
         if (verticalX != null && y != null) {
-          ctx.fillStyle = 'rgba(59,130,246,0.95)';
+          ctx.fillStyle = 'rgba(33,150,243,0.95)';
           ctx.beginPath();
           ctx.arc(verticalX, y, 3, 0, Math.PI * 2);
           ctx.fill();
@@ -5656,14 +5655,14 @@ export const DrawingCanvas = memo(function DrawingCanvas() {
         ctx.save();
         ctx.beginPath();
         ctx.arc(mx, my, 18, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(59,130,246,0.18)';
+        ctx.fillStyle = 'rgba(33,150,243,0.18)';
         ctx.fill();
-        ctx.strokeStyle = 'rgba(59,130,246,0.9)';
+        ctx.strokeStyle = 'rgba(33,150,243,0.9)';
         ctx.lineWidth = 1.5;
         ctx.stroke();
         ctx.beginPath();
         ctx.arc(mx, my, 4, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(59,130,246,0.95)';
+        ctx.fillStyle = 'rgba(33,150,243,0.95)';
         ctx.fill();
         ctx.restore();
       }
@@ -5757,7 +5756,24 @@ export const DrawingCanvas = memo(function DrawingCanvas() {
   useEffect(() => {
     const chart = sharedChartRef.current;
     if (!chart) return;
-    const cb = () => scheduleRender();
+    const cb = (param: MouseEventParams) => {
+      const tool = activeToolRef.current;
+      if (tool === 'cross' || tool === 'dot' || tool === 'demonstration') {
+        const point = param.point;
+        const rect = canvasRef.current?.getBoundingClientRect();
+        const inside = point != null && rect != null &&
+          point.x >= 0 && point.y >= 0 && point.x <= rect.width && point.y <= rect.height;
+        if (inside && point) {
+          mousePosRef.current = { x: point.x, y: point.y, inside: true };
+          const series = sharedSeriesRef.current;
+          hoverPriceRef.current = series ? yToPrice(series, point.y) : null;
+        } else {
+          mousePosRef.current = { ...mousePosRef.current, inside: false };
+          hoverPriceRef.current = null;
+        }
+      }
+      scheduleRender();
+    };
     chart.timeScale().subscribeVisibleLogicalRangeChange(cb);
     chart.subscribeCrosshairMove(cb);
     scheduleRender();

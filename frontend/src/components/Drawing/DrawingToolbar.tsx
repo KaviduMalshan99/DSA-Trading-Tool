@@ -1311,14 +1311,14 @@ function FavoritableMenuItem({
         aria-disabled={!allowed || undefined}
         onClick={allowed ? onSelect : undefined}
         className={`flex-1 flex items-center gap-2 py-2 text-sm text-left transition-colors ${allowed
-          ? `group-hover/item:text-white ${active ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'}`
+          ? `group-hover/item:text-[var(--accent-foreground)] ${active ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'}`
           : 'opacity-40 cursor-not-allowed text-[var(--text-muted)]'}`}
       >
         <span className="flex-shrink-0">{icon}</span>
         <span className="flex-1">{label}</span>
         {active && <span className="text-xs">✓</span>}
       </button>
-      <FavoriteStarButton favorite={favorite} onToggle={onToggleFavorite} className="group-hover/item:text-white" />
+      <FavoriteStarButton favorite={favorite} onToggle={onToggleFavorite} className="group-hover/item:text-[var(--accent-foreground)]" />
     </div>
   );
 }
@@ -1395,7 +1395,7 @@ export const DrawingToolbar = memo(function DrawingToolbar() {
       onClick: allowed ? select : undefined,
       className: `
         relative ${size} flex items-center justify-center rounded transition-colors [&_svg]:w-5 [&_svg]:h-5
-        ${active ? 'bg-[var(--accent)] text-white' : allowed
+        ${active ? 'bg-[var(--accent)] text-[var(--accent-foreground)]' : allowed
           ? 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
           : 'text-[var(--text-muted)]'}
         ${allowed ? '' : 'opacity-40 cursor-not-allowed'}
@@ -1438,7 +1438,7 @@ export const DrawingToolbar = memo(function DrawingToolbar() {
           className={`
             absolute bottom-0 right-0 w-3 h-3 flex items-center justify-center
             opacity-0 group-hover:opacity-100 transition-opacity
-            ${isCursorGroupActive ? 'text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}
+            ${isCursorGroupActive ? 'text-[var(--accent-foreground)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}
           `}
         >
           <CornerArrow />
@@ -1457,7 +1457,7 @@ export const DrawingToolbar = memo(function DrawingToolbar() {
                 className={`
                   w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition-colors
                   ${activeTool === mode ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'}
-                  hover:bg-[var(--accent)] hover:text-white
+                  hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)]
                 `}
               >
                 <span className="flex-shrink-0">{CURSOR_ICON[mode]}</span>
@@ -1480,7 +1480,7 @@ export const DrawingToolbar = memo(function DrawingToolbar() {
           className={`
             absolute bottom-0 right-0 w-3 h-3 flex items-center justify-center
             opacity-0 group-hover:opacity-100 transition-opacity
-            ${isTrendGroupActive ? 'text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}
+            ${isTrendGroupActive ? 'text-[var(--accent-foreground)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}
           `}
         >
           <CornerArrow />
@@ -1536,7 +1536,7 @@ export const DrawingToolbar = memo(function DrawingToolbar() {
           className={`
             absolute bottom-0 right-0 w-3 h-3 flex items-center justify-center
             opacity-0 group-hover:opacity-100 transition-opacity
-            ${isShapeGroupActive ? 'text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}
+            ${isShapeGroupActive ? 'text-[var(--accent-foreground)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}
           `}
         >
           <CornerArrow />
@@ -1607,7 +1607,7 @@ export const DrawingToolbar = memo(function DrawingToolbar() {
           className={`
             absolute bottom-0 right-0 w-3 h-3 flex items-center justify-center
             opacity-0 group-hover:opacity-100 transition-opacity
-            ${isAnnotationGroupActive ? 'text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}
+            ${isAnnotationGroupActive ? 'text-[var(--accent-foreground)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}
           `}
         >
           <CornerArrow />
@@ -1665,7 +1665,7 @@ export const DrawingToolbar = memo(function DrawingToolbar() {
           className={`
             absolute bottom-0 right-0 w-3 h-3 flex items-center justify-center
             opacity-0 group-hover:opacity-100 transition-opacity
-            ${isFibGannGroupActive ? 'text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}
+            ${isFibGannGroupActive ? 'text-[var(--accent-foreground)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}
           `}
         >
           <CornerArrow />
@@ -1721,7 +1721,7 @@ export const DrawingToolbar = memo(function DrawingToolbar() {
           className={`
             absolute bottom-0 right-0 w-3 h-3 flex items-center justify-center
             opacity-0 group-hover:opacity-100 transition-opacity
-            ${isPatternCyclesGroupActive ? 'text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}
+            ${isPatternCyclesGroupActive ? 'text-[var(--accent-foreground)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}
           `}
         >
           <CornerArrow />
@@ -1777,7 +1777,7 @@ export const DrawingToolbar = memo(function DrawingToolbar() {
           className={`
             absolute bottom-0 right-0 w-3 h-3 flex items-center justify-center
             opacity-0 group-hover:opacity-100 transition-opacity
-            ${isPositionRangeGroupActive ? 'text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}
+            ${isPositionRangeGroupActive ? 'text-[var(--accent-foreground)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}
           `}
         >
           <CornerArrow />
@@ -1852,7 +1852,7 @@ export const DrawingToolbar = memo(function DrawingToolbar() {
         onClick={toggleKeepToolActive}
         className={`
           w-9 h-9 flex items-center justify-center rounded transition-colors [&_svg]:w-5 [&_svg]:h-5
-          ${keepToolActive ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'}
+          ${keepToolActive ? 'bg-[var(--accent)] text-[var(--accent-foreground)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'}
         `}
       >
         <PinIcon />
@@ -1866,7 +1866,7 @@ export const DrawingToolbar = memo(function DrawingToolbar() {
           w-9 h-9 flex items-center justify-center rounded transition-colors [&_svg]:w-5 [&_svg]:h-5
           ${drawingCount === 0
             ? 'text-[var(--border-color)] cursor-not-allowed'
-            : drawingsHidden ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'}
+            : drawingsHidden ? 'bg-[var(--accent)] text-[var(--accent-foreground)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'}
         `}
       >
         {drawingsHidden ? <EyeOffIcon /> : <EyeIcon />}
@@ -1880,7 +1880,7 @@ export const DrawingToolbar = memo(function DrawingToolbar() {
           w-9 h-9 flex items-center justify-center rounded transition-colors [&_svg]:w-5 [&_svg]:h-5
           ${drawingCount === 0
             ? 'text-[var(--border-color)] cursor-not-allowed'
-            : drawingsLocked ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'}
+            : drawingsLocked ? 'bg-[var(--accent)] text-[var(--accent-foreground)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'}
         `}
       >
         {drawingsLocked ? <LockIcon /> : <UnlockIcon />}
@@ -1894,7 +1894,7 @@ export const DrawingToolbar = memo(function DrawingToolbar() {
           w-9 h-9 flex items-center justify-center rounded transition-colors [&_svg]:w-5 [&_svg]:h-5
           ${favoriteTools.length === 0
             ? 'text-[var(--border-color)] cursor-not-allowed'
-            : favoritesBarOpen ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'}
+            : favoritesBarOpen ? 'bg-[var(--accent)] text-[var(--accent-foreground)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'}
         `}
       >
         {favoriteTools.length > 0 && favoritesBarOpen ? <StarFilledIcon size={20} /> : <StarIcon size={20} />}
@@ -1940,7 +1940,7 @@ export const DrawingToolbar = memo(function DrawingToolbar() {
               disabled={!selectedIds.length || drawingsLocked}
               className={`
                 w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition-colors
-                ${selectedIds.length && !drawingsLocked ? 'text-[var(--text-secondary)] hover:bg-[var(--accent)] hover:text-white' : 'text-[var(--border-color)] cursor-not-allowed'}
+                ${selectedIds.length && !drawingsLocked ? 'text-[var(--text-secondary)] hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)]' : 'text-[var(--border-color)] cursor-not-allowed'}
               `}
             >
               Remove Selected

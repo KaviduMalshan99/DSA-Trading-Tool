@@ -137,7 +137,7 @@ export function TemplateMenu({ type, drawing, onApply, variant = 'button' }: {
                       Cancel
                     </button>
                     <button type="button" autoFocus onClick={() => save(true)}
-                      className={`${SMALL_BTN} text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)]`}>
+                      className={`${SMALL_BTN} text-[var(--accent-foreground)] bg-[var(--accent)] hover:bg-[var(--accent-hover)]`}>
                       Replace
                     </button>
                   </div>
@@ -162,7 +162,7 @@ export function TemplateMenu({ type, drawing, onApply, variant = 'button' }: {
                       Cancel
                     </button>
                     <button type="button" disabled={!trimmed} onClick={() => save(false)}
-                      className={`${SMALL_BTN} text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:opacity-50`}>
+                      className={`${SMALL_BTN} text-[var(--accent-foreground)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:opacity-50`}>
                       Save
                     </button>
                   </div>

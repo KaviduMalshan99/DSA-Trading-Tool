@@ -13,14 +13,44 @@ function hslToHex(h: number, s: number, l: number): string {
 
 // A TradingView-style palette: a grayscale row on top, then one row per hue
 // with shades running light → dark across the columns.
-const GRAY_ROW = [95, 80, 65, 50, 35, 20, 5].map((l) => hslToHex(0, 0, l));
-const HUES = [0, 25, 45, 90, 150, 190, 220, 260, 300, 335];
-const SHADE_LIGHTNESS = [78, 65, 52, 40, 28];
+const GRAY_ROW = [100, 90, 80, 70, 60, 50, 40, 30, 20, 10].map((l) => hslToHex(0, 0, l));
+const HUES = [0, 25, 48, 75, 135, 165, 195, 225, 270, 315];
+const COLOR_BANDS = [
+  { saturation: 88, lightness: 55 },
+  { saturation: 58, lightness: 84 },
+  { saturation: 45, lightness: 72 },
+  { saturation: 65, lightness: 63 },
+  { saturation: 78, lightness: 52 },
+  { saturation: 78, lightness: 41 },
+  { saturation: 70, lightness: 30 },
+];
 export const COLOR_GRID: string[][] = [
   GRAY_ROW,
-  ...HUES.map((h) => SHADE_LIGHTNESS.map((l) => hslToHex(h, 78, l))),
+  ...COLOR_BANDS.map(({ saturation, lightness }) =>
+    HUES.map((h) => hslToHex(h, saturation, lightness)),
+  ),
 ];
 export const COLOR_SWATCHES = COLOR_GRID.flat();
+
+const RECENT_COLOR_LIMIT = 6;
+let recentColorChoices = ['#2196F3', '#089981', '#F23645', '#F7931A', '#787B86'];
+const recentColorListeners = new Set<(colors: string[]) => void>();
+
+function rememberColor(color: string) {
+  recentColorChoices = [color, ...recentColorChoices.filter((recent) => recent !== color)]
+    .slice(0, RECENT_COLOR_LIMIT);
+  recentColorListeners.forEach((listener) => listener(recentColorChoices));
+}
+
+function useRecentColors() {
+  const [colors, setColors] = useState(recentColorChoices);
+  useEffect(() => {
+    const listener = (next: string[]) => setColors(next);
+    recentColorListeners.add(listener);
+    return () => { recentColorListeners.delete(listener); };
+  }, []);
+  return colors;
+}
 
 export const WIDTHS = [1, 2, 3, 4];
 export const DASHES: { value: LineDash; label: string; pattern: string }[] = [
@@ -144,15 +174,101 @@ export function useAnchoredPopover(align: 'left' | 'right' = 'left') {
   return { open, setOpen, anchorRef, popRef, popStyle, place };
 }
 
-// Small popover controls — each manages its own open/close state and closes
-// on an outside click. Reused by the trend-line-style toolbar and the
-// Fibonacci settings modal.
+function ColorPalette({
+  color, onColorChange, opacity, onOpacityChange,
+}: {
+  color: string;
+  onColorChange: (color: string) => void;
+  opacity?: number;
+  onOpacityChange?: (opacity: number) => void;
+}) {
+  const recentColors = useRecentColors();
+  const chooseColor = (next: string) => {
+    rememberColor(next);
+    onColorChange(next);
+  };
+  const customColor = /^#[0-9a-f]{6}$/i.test(color) ? color : '#2196F3';
+
+  return (
+    <div className="p-3 select-none">
+      <div className="grid grid-cols-10 gap-1">
+        {COLOR_SWATCHES.map((swatch) => (
+          <button
+            key={swatch}
+            title={swatch}
+            aria-label={`Select ${swatch}`}
+            onClick={() => chooseColor(swatch)}
+            className="w-6 h-6 rounded-md border transition-transform hover:scale-110"
+            style={{
+              background: swatch,
+              borderColor: swatch.toLowerCase() === color.toLowerCase() ? 'var(--accent)' : 'rgba(255,255,255,0.12)',
+              borderWidth: swatch.toLowerCase() === color.toLowerCase() ? 2 : 1,
+            }}
+          />
+        ))}
+      </div>
+
+      <div
+        role="group"
+        aria-label="Recent colors"
+        className="mt-3 pt-3 flex items-center gap-2"
+        style={{ borderTop: '1px solid var(--border-color-softer)' }}
+      >
+        {recentColors.map((recent) => (
+          <button
+            key={recent}
+            title={recent}
+            aria-label={`Use recent color ${recent}`}
+            onClick={() => chooseColor(recent)}
+            className="w-5 h-5 rounded-md border border-white/10 hover:scale-110 transition-transform"
+            style={{ background: recent }}
+          />
+        ))}
+        <label
+          title="Choose a custom color"
+          className="relative w-5 h-5 flex items-center justify-center rounded-md border border-dashed border-[var(--text-muted)] text-sm leading-none text-[var(--text-muted)] cursor-pointer hover:text-[var(--text-primary)]"
+        >
+          +
+          <input
+            type="color"
+            value={customColor}
+            aria-label="Choose a custom color"
+            onChange={(event) => chooseColor(event.target.value)}
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+          />
+        </label>
+      </div>
+
+      {opacity !== undefined && onOpacityChange && (
+        <div className="mt-3">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-xs text-[var(--text-muted)]">Opacity</span>
+            <span className="text-xs text-[var(--text-secondary)] font-mono">{opacity}%</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={opacity}
+            onChange={(event) => onOpacityChange(Number(event.target.value))}
+            className="w-full accent-[var(--accent)]"
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Shared by drawing, candle, indicator, and Fibonacci color controls.
 export function MiniColorSwatch({ color, onChange }: { color: string; onChange: (c: string) => void }) {
   const { open, setOpen, anchorRef, popRef, popStyle } = useAnchoredPopover();
 
   return (
     <div className="relative" ref={anchorRef}>
       <button
+        title="Choose color"
+        aria-label="Choose color"
         onClick={() => setOpen((v) => !v)}
         className="w-5 h-5 rounded-full border border-white/30 flex-shrink-0"
         style={{ background: color }}
@@ -161,18 +277,10 @@ export function MiniColorSwatch({ color, onChange }: { color: string; onChange: 
         <div
           ref={popRef}
           data-drawing-overlay={COLOR_POPOVER_OVERLAY}
-          className="p-2 grid grid-cols-7 gap-1 select-none"
-          style={{ ...popStyle, background: 'var(--bg-panel-alt)', borderRadius: 8, boxShadow: '0 4px 12px rgba(0,0,0,0.45)', width: 200 }}
+          className="select-none"
+          style={{ ...popStyle, background: 'var(--bg-panel-alt)', borderRadius: 8, boxShadow: '0 4px 12px rgba(0,0,0,0.45)', width: 312 }}
         >
-          {COLOR_SWATCHES.map((c) => (
-            <button
-              key={c}
-              title={c}
-              onClick={() => { onChange(c); setOpen(false); }}
-              className="w-5 h-5 rounded-full border"
-              style={{ background: c, borderColor: c.toLowerCase() === color.toLowerCase() ? 'var(--accent)' : 'rgba(255,255,255,0.15)' }}
-            />
-          ))}
+          <ColorPalette color={color} onColorChange={onChange} />
         </div>,
         document.body,
       )}
@@ -202,7 +310,7 @@ export function MiniWidthPicker({ width, onChange }: { width: number; onChange: 
             <button
               key={w}
               onClick={() => { onChange(w); setOpen(false); }}
-              className={`w-full px-3 py-1 text-xs text-left hover:bg-[var(--accent)] hover:text-white ${w === width ? 'text-[var(--text-primary)] bg-[var(--bg-hover-alt)]' : 'text-[var(--text-secondary)]'}`}
+              className={`w-full px-3 py-1 text-xs text-left hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)] ${w === width ? 'text-[var(--text-primary)] bg-[var(--bg-hover-alt)]' : 'text-[var(--text-secondary)]'}`}
             >
               {w}px
             </button>
@@ -241,41 +349,15 @@ export function ColorOpacityButton({
         <div
           ref={popRef}
           data-drawing-overlay={COLOR_POPOVER_OVERLAY}
-          className="p-3 select-none"
-          style={{ ...popStyle, background: 'var(--bg-panel-alt)', borderRadius: 8, boxShadow: '0 4px 12px rgba(0,0,0,0.45)', width: 236 }}
+          className="select-none"
+          style={{ ...popStyle, background: 'var(--bg-panel-alt)', borderRadius: 8, boxShadow: '0 4px 12px rgba(0,0,0,0.45)', width: 312 }}
         >
-          <div className="grid grid-cols-7 gap-1.5">
-            {COLOR_GRID.map((row, ri) =>
-              row.map((c, ci) => (
-                <button
-                  key={`${ri}-${ci}`}
-                  title={c}
-                  onClick={() => onColorChange(c)}
-                  className="w-6 h-6 rounded-full border transition-transform hover:scale-110"
-                  style={{
-                    background: c,
-                    borderColor: c.toLowerCase() === color.toLowerCase() ? 'var(--accent)' : 'rgba(255,255,255,0.15)',
-                    borderWidth: c.toLowerCase() === color.toLowerCase() ? 2 : 1,
-                  }}
-                />
-              )),
-            )}
-          </div>
-          <div className="mt-3 pt-3" style={{ borderTop: '1px solid var(--border-color-softer)' }}>
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs text-[var(--text-muted)]">Opacity</span>
-              <span className="text-xs text-[var(--text-secondary)] font-mono">{opacity}%</span>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              step={1}
-              value={opacity}
-              onChange={(e) => onOpacityChange(Number(e.target.value))}
-              className="w-full accent-[var(--accent)]"
-            />
-          </div>
+          <ColorPalette
+            color={color}
+            onColorChange={onColorChange}
+            opacity={opacity}
+            onOpacityChange={onOpacityChange}
+          />
         </div>,
         document.body,
       )}
@@ -307,7 +389,7 @@ export function MiniSizePicker({ size, onChange }: { size: number; onChange: (s:
             <button
               key={s}
               onClick={() => { onChange(s); setOpen(false); }}
-              className={`w-full px-3 py-1 text-xs text-left hover:bg-[var(--accent)] hover:text-white ${s === size ? 'text-[var(--text-primary)] bg-[var(--bg-hover-alt)]' : 'text-[var(--text-secondary)]'}`}
+              className={`w-full px-3 py-1 text-xs text-left hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)] ${s === size ? 'text-[var(--text-primary)] bg-[var(--bg-hover-alt)]' : 'text-[var(--text-secondary)]'}`}
             >
               {s}px
             </button>
@@ -353,7 +435,7 @@ export function MiniDashPicker({ dash, onChange }: { dash: LineDash; onChange: (
             <button
               key={value}
               onClick={() => { onChange(value); setOpen(false); }}
-              className={`w-full flex items-center gap-2 px-2 py-1.5 text-xs hover:bg-[var(--accent)] hover:text-white ${value === dash ? 'text-[var(--text-primary)] bg-[var(--bg-hover-alt)]' : 'text-[var(--text-secondary)]'}`}
+              className={`w-full flex items-center gap-2 px-2 py-1.5 text-xs hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)] ${value === dash ? 'text-[var(--text-primary)] bg-[var(--bg-hover-alt)]' : 'text-[var(--text-secondary)]'}`}
             >
               <svg width="24" height="8" viewBox="0 0 24 8">
                 <line x1="0" y1="4" x2="24" y2="4" stroke="currentColor" strokeWidth="1.5"

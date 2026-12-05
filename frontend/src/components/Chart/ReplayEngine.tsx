@@ -23,6 +23,7 @@ import { useEffect, useRef } from 'react';
 import type { IChartApi, ISeriesApi, MouseEventParams } from 'lightweight-charts';
 import { useMarketStore } from '../../store/marketStore';
 import { useReplayStore } from '../../store/replayStore';
+import { useCandleStyleStore } from '../../store/candleStyleStore';
 import { getChartTzOffsetSeconds } from '../../utils/chartTime';
 import { setSeriesData } from '../../utils/chartSeriesFeed';
 
@@ -31,10 +32,11 @@ const BASE_MS_PER_BAR = 700; // interval at 1x; divided by speed for 0.5x/2x/4x
 export interface ReplayEngineProps {
   sharedChartRef:  React.RefObject<IChartApi | null>;
   sharedSeriesRef: React.RefObject<ISeriesApi<'Candlestick'> | null>;
+  sharedVolumeSeriesRef: React.RefObject<ISeriesApi<'Histogram'> | null>;
   sharedLineSeriesRef: React.RefObject<ISeriesApi<'Line'> | null>;
 }
 
-export function ReplayEngine({ sharedChartRef, sharedSeriesRef, sharedLineSeriesRef }: ReplayEngineProps) {
+export function ReplayEngine({ sharedChartRef, sharedSeriesRef, sharedVolumeSeriesRef, sharedLineSeriesRef }: ReplayEngineProps) {
   const isPicking   = useReplayStore((s) => s.isPicking);
   const isActive    = useReplayStore((s) => s.isActive);
   const isPlaying   = useReplayStore((s) => s.isPlaying);
@@ -52,6 +54,8 @@ export function ReplayEngine({ sharedChartRef, sharedSeriesRef, sharedLineSeries
       if (!useReplayStore.getState().isPicking || param.time == null) return;
       const flooredSeconds = (param.time as number) - getChartTzOffsetSeconds();
       const candles = useMarketStore.getState().candles;
+      const candleStyle = useCandleStyleStore.getState();
+      const volumeColors = { up: candleStyle.upColor, down: candleStyle.downColor };
       const target =
         candles.find((c) => Math.floor(c.t / 1000) === flooredSeconds) ??
         [...candles].reverse().find((c) => Math.floor(c.t / 1000) <= flooredSeconds);
@@ -83,6 +87,7 @@ export function ReplayEngine({ sharedChartRef, sharedSeriesRef, sharedLineSeries
   // ── 3. Series sync ─────────────────────────────────────────────────────────
   useEffect(() => {
     const series = sharedSeriesRef.current;
+    const volumeSeries = sharedVolumeSeriesRef.current;
     const lineSeries = sharedLineSeriesRef.current;
     const chart = sharedChartRef.current;
     const wasActive = wasActiveRef.current;
@@ -96,26 +101,26 @@ export function ReplayEngine({ sharedChartRef, sharedSeriesRef, sharedLineSeries
       if (!wasActive) {
         // Fresh entry — frame the last ~100 bars ending at the start point,
         // same framing TradingChart uses for a fresh historical load.
-        setSeriesData(series, lineSeries, visible);
+        setSeriesData(series, lineSeries, visible, volumeSeries, volumeColors);
         const total = visible.length;
         chart?.timeScale().setVisibleLogicalRange({ from: Math.max(0, total - 100), to: total - 1 + 5 });
       } else {
         // Stepping/playing — only the tail changes, so restore whatever the
         // view was right before this setData instead of letting it refit.
         const prevRange = chart?.timeScale().getVisibleLogicalRange() ?? null;
-        setSeriesData(series, lineSeries, visible);
+        setSeriesData(series, lineSeries, visible, volumeSeries, volumeColors);
         if (prevRange) chart?.timeScale().setVisibleLogicalRange(prevRange);
       }
     } else {
       // Just exited replay — resync to the full live dataset and reframe,
       // same framing TradingChart uses for a fresh historical load.
-      setSeriesData(series, lineSeries, candles);
+      setSeriesData(series, lineSeries, candles, volumeSeries, volumeColors);
       if (chart && candles.length > 0) {
         const total = candles.length;
         chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, total - 100), to: total - 1 + 5 });
       }
     }
-  }, [isActive, cursorTime, sharedSeriesRef, sharedLineSeriesRef, sharedChartRef]);
+  }, [isActive, cursorTime, sharedSeriesRef, sharedVolumeSeriesRef, sharedLineSeriesRef, sharedChartRef]);
 
   return null;
 }

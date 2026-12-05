@@ -63,7 +63,7 @@ function PeriodInput({ value, onCommit, decimal = false, validate }: {
       onChange={(e) => setText(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => { if (e.key === 'Enter') commit(); }}
-      className="w-20 px-2 py-1 rounded text-sm select-text text-[var(--text-primary)] border border-[var(--border-color)] focus:outline-none focus:ring-1 focus:ring-blue-500"
+      className="w-20 px-2 py-1 rounded text-sm select-text text-[var(--text-primary)] border border-[var(--border-color)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
       style={{ background: 'var(--bg-app)' }}
     />
   );
@@ -358,7 +358,7 @@ export function IndicatorSettingsModal({ indicatorKey, onClose }: Props) {
             <button onClick={handleCancel} className="px-4 py-1.5 rounded text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-hover-alt)]">
               Cancel
             </button>
-            <button onClick={onClose} className="px-4 py-1.5 rounded text-sm text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)]">
+            <button onClick={onClose} className="px-4 py-1.5 rounded text-sm text-[var(--accent-foreground)] bg-[var(--accent)] hover:bg-[var(--accent-hover)]">
               Ok
             </button>
           </div>

@@ -10,7 +10,6 @@ interface PriceScaleButtonsProps {
   showLog?: boolean;
 }
 
-const ACCENT = '#2196F3';
 // Used until the chart has laid out its axes.
 const FALLBACK_SIZE = { width: 72, height: 26 };
 
@@ -132,7 +131,7 @@ export function PriceScaleButtons({ chartRef, showLog = true }: PriceScaleButton
       <button
         type="button"
         className={btnClass}
-        style={{ color: auto ? ACCENT : 'var(--text-muted)' }}
+        style={{ color: auto ? 'var(--accent)' : 'var(--text-muted)' }}
         title="Auto-scale (fit price range)"
         onClick={toggleAuto}
       >
@@ -142,7 +141,7 @@ export function PriceScaleButtons({ chartRef, showLog = true }: PriceScaleButton
         <button
           type="button"
           className={btnClass}
-          style={{ color: logScale ? ACCENT : 'var(--text-muted)' }}
+          style={{ color: logScale ? 'var(--accent)' : 'var(--text-muted)' }}
           title="Logarithmic scale"
           onClick={toggleLog}
         >

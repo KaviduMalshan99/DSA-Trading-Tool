@@ -187,7 +187,7 @@ export function PositionCalculator({ onClose }: Props) {
         <div className="flex items-center justify-end px-4 py-3" style={{ borderTop: '1px solid var(--border-color-softer)' }}>
           <button
             onClick={() => { commitBalance(); commitRisk(); onClose(); }}
-            className="px-4 py-1.5 rounded text-sm text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)]"
+            className="px-4 py-1.5 rounded text-sm text-[var(--accent-foreground)] bg-[var(--accent)] hover:bg-[var(--accent-hover)]"
           >
             Done
           </button>
