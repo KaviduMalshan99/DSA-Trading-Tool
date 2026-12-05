@@ -220,8 +220,13 @@ body {
 
 @media (max-width: 767px) {
   .app-shell {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100vh;
     height: 100dvh;
-    min-height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
   }
 
   .app-topbar {
@@ -347,6 +352,8 @@ body {
   }
 
   .app-workspace {
+    width: 100%;
+    min-width: 0;
     min-height: 0;
     padding-bottom: 60px;
   }
@@ -409,6 +416,32 @@ body {
   .chart-stage {
     min-width: 0;
     min-height: 0;
+  }
+
+  .chart-legend {
+    top: 6px;
+    left: 8px;
+    right: 76px;
+    gap: 4px;
+  }
+
+  .chart-legend-readout {
+    width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .chart-legend-symbol {
+    max-width: 100%;
+    flex-wrap: wrap;
+    column-gap: 4px;
+  }
+
+  .chart-candle-readout {
+    max-width: 100%;
+    font-size: 9px;
+    line-height: 1.35;
   }
 
   .mobile-dock {

@@ -518,33 +518,35 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedVolumeSeri
 
   return (
     <div className="relative w-full h-full z-10">
-      <div className="absolute top-2 left-3 z-10 flex flex-wrap items-center gap-x-3 gap-y-1 pointer-events-none select-none">
-        <span className="flex items-center gap-1.5">
-          <CoinIcon symbol={activeSymbol} size={18} />
-          <span className="text-[var(--chart-text)] text-sm font-semibold tracking-wider">{activeSymbol}</span>
-          {exchange && <span className="text-[var(--text-muted)] text-xs">· {exchange}</span>}
-          <span className="text-[var(--text-muted)] text-xs">· {activeInterval}</span>
-        </span>
-        {displayCandle && (
-          <span className={`text-xs font-mono ${candleUp ? 'text-[#089981]' : 'text-[#F23645]'}`}>
-            O {formatSymbolPrice(displayCandle.o)} H {formatSymbolPrice(displayCandle.h)} L {formatSymbolPrice(displayCandle.l)} C {formatSymbolPrice(displayCandle.c)}
-            {candleChangePercent !== null && ` ${candleChangePercent >= 0 ? '+' : ''}${candleChangePercent.toFixed(2)}%`}
+      <div className="chart-legend absolute top-2 left-3 right-[76px] z-10 flex flex-col items-start gap-1 pointer-events-none select-none">
+        <div className="chart-legend-readout flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="chart-legend-symbol flex items-center gap-1.5">
+            <CoinIcon symbol={activeSymbol} size={18} />
+            <span className="text-[var(--chart-text)] text-sm font-semibold tracking-wider">{activeSymbol}</span>
+            {exchange && <span className="text-[var(--text-muted)] text-xs">· {exchange}</span>}
+            <span className="text-[var(--text-muted)] text-xs">· {activeInterval}</span>
           </span>
-        )}
-        {displayPrice !== null && (
-          <span className={`text-sm font-mono font-bold ${candleUp ? 'text-[#089981]' : 'text-[#F23645]'}`}>
-            {formatSymbolPrice(displayPrice)}
-          </span>
-        )}
-        <span className={`w-1.5 h-1.5 rounded-full ${connected ? 'bg-[#089981]' : 'bg-[#F23645]'}`} title={connected ? 'Live' : 'Reconnecting…'} />
-      </div>
-      {displayCandle && (
-        <div className="absolute top-8 left-3 z-10 pointer-events-none select-none text-xs font-mono text-[var(--text-muted)]">
-          Volume <span className={candleUp ? 'text-[#089981]' : 'text-[#F23645]'}>
-            {displayCandle.v.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-          </span>
+          {displayCandle && (
+            <span className={`chart-candle-readout text-xs font-mono ${candleUp ? 'text-[#089981]' : 'text-[#F23645]'}`}>
+              O {formatSymbolPrice(displayCandle.o)} H {formatSymbolPrice(displayCandle.h)} L {formatSymbolPrice(displayCandle.l)} C {formatSymbolPrice(displayCandle.c)}
+              {candleChangePercent !== null && ` ${candleChangePercent >= 0 ? '+' : ''}${candleChangePercent.toFixed(2)}%`}
+            </span>
+          )}
+          {displayPrice !== null && (
+            <span className={`text-sm font-mono font-bold ${candleUp ? 'text-[#089981]' : 'text-[#F23645]'}`}>
+              {formatSymbolPrice(displayPrice)}
+            </span>
+          )}
+          <span className={`w-1.5 h-1.5 rounded-full ${connected ? 'bg-[#089981]' : 'bg-[#F23645]'}`} title={connected ? 'Live' : 'Reconnecting…'} />
         </div>
-      )}
+        {displayCandle && (
+          <div className="chart-volume-readout text-xs font-mono text-[var(--text-muted)]">
+            Volume <span className={candleUp ? 'text-[#089981]' : 'text-[#F23645]'}>
+              {displayCandle.v.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+            </span>
+          </div>
+        )}
+      </div>
       <div ref={containerRef} data-tv-chart-root className="w-full h-full" />
     </div>
   );
