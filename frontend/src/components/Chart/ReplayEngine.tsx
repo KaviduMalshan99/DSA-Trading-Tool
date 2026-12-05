@@ -54,8 +54,6 @@ export function ReplayEngine({ sharedChartRef, sharedSeriesRef, sharedVolumeSeri
       if (!useReplayStore.getState().isPicking || param.time == null) return;
       const flooredSeconds = (param.time as number) - getChartTzOffsetSeconds();
       const candles = useMarketStore.getState().candles;
-      const candleStyle = useCandleStyleStore.getState();
-      const volumeColors = { up: candleStyle.upColor, down: candleStyle.downColor };
       const target =
         candles.find((c) => Math.floor(c.t / 1000) === flooredSeconds) ??
         [...candles].reverse().find((c) => Math.floor(c.t / 1000) <= flooredSeconds);
@@ -95,6 +93,8 @@ export function ReplayEngine({ sharedChartRef, sharedSeriesRef, sharedVolumeSeri
     if (!series || (!isActive && !wasActive)) return;
 
     const candles = useMarketStore.getState().candles;
+    const candleStyle = useCandleStyleStore.getState();
+    const volumeColors = { up: candleStyle.upColor, down: candleStyle.downColor };
 
     if (isActive && cursorTime != null) {
       const visible = candles.filter((c) => c.t <= cursorTime);

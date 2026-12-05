@@ -5756,7 +5756,8 @@ export const DrawingCanvas = memo(function DrawingCanvas() {
   useEffect(() => {
     const chart = sharedChartRef.current;
     if (!chart) return;
-    const cb = (param: MouseEventParams) => {
+    const rangeCb = () => scheduleRender();
+    const crosshairCb = (param: MouseEventParams) => {
       const tool = activeToolRef.current;
       if (tool === 'cross' || tool === 'dot' || tool === 'demonstration') {
         const point = param.point;
@@ -5774,12 +5775,12 @@ export const DrawingCanvas = memo(function DrawingCanvas() {
       }
       scheduleRender();
     };
-    chart.timeScale().subscribeVisibleLogicalRangeChange(cb);
-    chart.subscribeCrosshairMove(cb);
+    chart.timeScale().subscribeVisibleLogicalRangeChange(rangeCb);
+    chart.subscribeCrosshairMove(crosshairCb);
     scheduleRender();
     return () => {
-      chart.timeScale().unsubscribeVisibleLogicalRangeChange(cb);
-      chart.unsubscribeCrosshairMove(cb);
+      chart.timeScale().unsubscribeVisibleLogicalRangeChange(rangeCb);
+      chart.unsubscribeCrosshairMove(crosshairCb);
       cancelAnimationFrame(rafRef.current);
       rafRef.current = 0;
     };
