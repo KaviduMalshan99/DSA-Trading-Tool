@@ -5242,8 +5242,9 @@ export const DrawingCanvas = memo(function DrawingCanvas() {
 
   // ── render loop ───────────────────────────────────────────────────────────
   const scheduleRender = useCallback(() => {
-    cancelAnimationFrame(rafRef.current);
+    if (rafRef.current) return;
     rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = 0;
       const canvas  = canvasRef.current;
       const chart   = sharedChartRef.current;
       const series  = sharedSeriesRef.current;
@@ -5764,6 +5765,7 @@ export const DrawingCanvas = memo(function DrawingCanvas() {
       chart.timeScale().unsubscribeVisibleLogicalRangeChange(cb);
       chart.unsubscribeCrosshairMove(cb);
       cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
