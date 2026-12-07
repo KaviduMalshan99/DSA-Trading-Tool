@@ -12,6 +12,7 @@ import { usePerpTick } from '../../utils/symbol';
 import type { Candle } from '../../types/market';
 import { CoinIcon } from '../UI/CoinIcon';
 import { getExchange } from '../../utils/exchange';
+import { FootprintCanvas } from './FootprintCanvas';
 
 function chartThemeOptions(theme: Theme) {
   const grid = theme === 'dark' ? '#161b22' : '#e0e3eb';
@@ -53,21 +54,20 @@ const TRANSPARENT = 'rgba(0,0,0,0)';
 // Candlestick options for the current chart mode. The candle series is never
 // set visible:false (it must stay in autoscale and keep priceToCoordinate
 // working for every overlay) — it's made transparent instead. Line mode hides
-// body/borders/wicks and the candle's own price label (the line series shows
-// its own).
-function candleSeriesOptions(style: CandleStyle, line: boolean) {
-  const hideBody = line || !style.bodyVisible;
+// body/borders/wicks and uses a custom axis label for its live price.
+function candleSeriesOptions(style: CandleStyle, line: boolean, footprint: boolean) {
+  const hideBody = line || footprint || !style.bodyVisible;
   return {
     upColor:          hideBody ? TRANSPARENT : style.upColor,
     downColor:        hideBody ? TRANSPARENT : style.downColor,
-    borderVisible:    line ? false : style.bordersVisible,
+    borderVisible:    line || footprint ? false : style.bordersVisible,
     borderUpColor:    style.borderUpColor,
     borderDownColor:  style.borderDownColor,
     wickVisible:      line ? false : style.wickVisible,
     wickUpColor:      style.wickUpColor,
     wickDownColor:    style.wickDownColor,
-    lastValueVisible: !line,
-    priceLineVisible: !line,
+    lastValueVisible: !line && !footprint,
+    priceLineVisible: !line && !footprint,
   };
 }
 
@@ -92,6 +92,7 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedVolumeSeri
   const [currentPrice, setCurrentPrice] = useState<number | null>(null);
   const [hoveredCandle, setHoveredCandle] = useState<CandleReadout | null>(null);
   const [connected, setConnected] = useState(false);
+  const [chartReady, setChartReady] = useState(false);
 
   // Scroll-back pagination state — refs so the logical-range-change listener
   // (subscribed once, on chart mount) always sees the latest values without
@@ -110,6 +111,7 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedVolumeSeri
   const { activeSymbol, activeInterval, candles, setCandles, appendCandle, prependCandles } = useMarketStore();
   const { onRangeChange, onCrosshairMove } = useChartSync();
   const chartType = useChartStore((s) => s.chartType);
+  const volumeVisible = useChartStore((s) => s.volumeVisible);
   const logScale = useChartStore((s) => s.logScale);
   const candleStyle = useCandleStyleStore();
   const theme = useThemeStore((s) => s.theme);
@@ -183,7 +185,7 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedVolumeSeri
     const style = useCandleStyleStore.getState();
     const { chartType: typeNow } = useChartStore.getState();
     const series = chart.addCandlestickSeries(
-      candleSeriesOptions(style, typeNow === 'line'),
+      candleSeriesOptions(style, typeNow === 'line', typeNow === 'footprint'),
     );
     // Additive close-price view for 'line' mode — added after the candles so
     // it draws on top; fed alongside them via utils/chartSeriesFeed.
@@ -192,6 +194,7 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedVolumeSeri
       color: lineSeriesColor(theme),
       lineWidth: 2,
       priceLineVisible: true,
+      lastValueVisible: false,
     });
     const volumeSeries = chart.addHistogramSeries({
       color: style.upColor,
@@ -199,6 +202,7 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedVolumeSeri
       priceFormat: { type: 'volume' },
       lastValueVisible: false,
       priceLineVisible: false,
+      visible: useChartStore.getState().volumeVisible,
     });
     volumeSeries.priceScale().applyOptions({
       scaleMargins: { top: 0.82, bottom: 0 },
@@ -285,6 +289,7 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedVolumeSeri
     if (sharedSeriesRef) sharedSeriesRef.current = series;
     if (sharedVolumeSeriesRef) sharedVolumeSeriesRef.current = volumeSeries;
     if (sharedLineSeriesRef) sharedLineSeriesRef.current = lineSeries;
+    setChartReady(true);
 
     const observer = new ResizeObserver(() => {
       if (!containerRef.current) return;
@@ -351,8 +356,9 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedVolumeSeri
   useEffect(() => {
     if (!seriesRef.current) return;
     const line = chartType === 'line';
+    const footprint = chartType === 'footprint';
     seriesRef.current.applyOptions(
-      candleSeriesOptions(candleStyle, line),
+      candleSeriesOptions(candleStyle, line, footprint),
     );
     lineSeriesRef.current?.applyOptions({ visible: line });
   }, [
@@ -369,6 +375,10 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedVolumeSeri
     const volumeCandles = useMarketStore.getState().candles;
     volumeSeriesRef.current.setData(volumeCandles.map((candle) => toVolumeBar(candle, colors)));
   }, [candleStyle.upColor, candleStyle.downColor]);
+
+  useEffect(() => {
+    volumeSeriesRef.current?.applyOptions({ visible: volumeVisible });
+  }, [volumeVisible]);
 
   useEffect(() => {
     // Switching symbol/interval invalidates any in-progress replay (it was
@@ -515,10 +525,14 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedVolumeSeri
   const candleChangePercent = displayCandle && displayCandle.o !== 0
     ? ((displayCandle.c - displayCandle.o) / displayCandle.o) * 100
     : null;
+  const livePriceUp = fallbackCandle ? fallbackCandle.c >= fallbackCandle.o : true;
+  const linePriceY = chartType === 'line' && currentPrice !== null
+    ? seriesRef.current?.priceToCoordinate(currentPrice) ?? null
+    : null;
 
   return (
     <div className="relative w-full h-full z-10">
-      <div className="chart-legend absolute top-2 left-3 right-[76px] z-10 flex flex-col items-start gap-1 pointer-events-none select-none">
+      <div className="chart-legend absolute top-2 left-3 right-[76px] z-20 flex flex-col items-start gap-1 pointer-events-none select-none">
         <div className="chart-legend-readout flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="chart-legend-symbol flex items-center gap-1.5">
             <CoinIcon symbol={activeSymbol} size={18} />
@@ -539,7 +553,7 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedVolumeSeri
           )}
           <span className={`w-1.5 h-1.5 rounded-full ${connected ? 'bg-[#089981]' : 'bg-[#F23645]'}`} title={connected ? 'Live' : 'Reconnecting…'} />
         </div>
-        {displayCandle && (
+        {displayCandle && volumeVisible && (
           <div className="chart-volume-readout text-xs font-mono text-[var(--text-muted)]">
             Volume <span className={candleUp ? 'text-[#089981]' : 'text-[#F23645]'}>
               {displayCandle.v.toLocaleString(undefined, { maximumFractionDigits: 2 })}
@@ -548,6 +562,15 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedVolumeSeri
         )}
       </div>
       <div ref={containerRef} data-tv-chart-root className="w-full h-full" />
+      {linePriceY !== null && currentPrice !== null && (
+        <div
+          className={`absolute right-0 z-30 -translate-y-1/2 rounded-sm px-1.5 py-0.5 text-xs font-mono font-semibold text-white pointer-events-none ${livePriceUp ? 'bg-[#089981]' : 'bg-[#F23645]'}`}
+          style={{ top: linePriceY }}
+        >
+          {formatSymbolPrice(currentPrice)}
+        </div>
+      )}
+      <FootprintCanvas chartRef={chartRef} seriesRef={seriesRef} chartReady={chartReady} />
     </div>
   );
 }

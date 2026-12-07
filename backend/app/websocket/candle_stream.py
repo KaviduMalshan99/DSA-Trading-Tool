@@ -8,6 +8,9 @@ from app.market.binance_markets import INTERVALS, KLINES_URL, WS_BASE, Market, d
 
 router = APIRouter()
 
+_KLINE_PAGE_SIZE = 1000
+_INITIAL_HISTORY_LIMIT = 5000
+
 
 async def _fetch_klines(
     market: Market, raw: str, display: str, interval: str, limit: int = 1000, end_time: int | None = None
@@ -35,6 +38,37 @@ async def _fetch_klines(
     ]
 
 
+async def _fetch_recent_klines(
+    market: Market, raw: str, display: str, interval: str, limit: int
+) -> list[dict]:
+    candles: list[dict] = []
+    end_time: int | None = None
+
+    while len(candles) < limit:
+        page_limit = min(_KLINE_PAGE_SIZE, limit - len(candles))
+        response = await _fetch_klines(market, raw, display, interval, page_limit, end_time)
+        if not response:
+            break
+
+        page = [
+            candle for candle in response
+            if not candles or candle["t"] < candles[0]["t"]
+        ]
+        if not page:
+            break
+
+        candles = page + candles
+        if len(response) < page_limit:
+            break
+
+        next_end_time = response[0]["t"] - 1
+        if end_time is not None and next_end_time >= end_time:
+            break
+        end_time = next_end_time
+
+    return candles[-limit:]
+
+
 @router.websocket("/ws/candles/{symbol}/{interval}")
 async def candle_stream(ws: WebSocket, symbol: str, interval: str):
     await ws.accept()
@@ -53,9 +87,11 @@ async def candle_stream(ws: WebSocket, symbol: str, interval: str):
     # symbol matching is the same for both markets.
     display = display_symbol(market, raw)
 
-    # Fetch last 1000 candles (Binance's max per request on both markets) and send immediately
+    # Binance caps each kline response at 1000 rows; page back to load 5000 candles.
     try:
-        historical = await _fetch_klines(market, raw, display, interval, 1000)
+        historical = await _fetch_recent_klines(
+            market, raw, display, interval, _INITIAL_HISTORY_LIMIT
+        )
         await ws.send_json({"type": "historical", "candles": historical})
     except Exception as exc:
         await ws.send_json({"type": "error", "message": str(exc)})
@@ -93,7 +129,14 @@ async def candle_stream(ws: WebSocket, symbol: str, interval: str):
             if not isinstance(before, (int, float)):
                 continue
             try:
-                older = await _fetch_klines(market, raw, display, interval, 1000, end_time=int(before) - 1)
+                older = await _fetch_klines(
+                    market,
+                    raw,
+                    display,
+                    interval,
+                    _KLINE_PAGE_SIZE,
+                    end_time=int(before) - 1,
+                )
             except Exception:
                 older = []
             await ws.send_json({"type": "historical_prepend", "candles": older})

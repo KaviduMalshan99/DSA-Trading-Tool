@@ -6,7 +6,7 @@ DSA Trading Tool (Check Your Chart) is a web charting workspace for crypto trade
 
 **Scope:** crypto only (Binance spot). Forex and stocks providers exist in the backend for symbol search but are out of scope for v1.
 
-> **Nov 2026 cleanup.** The order-flow and server-side analytics features (footprint, delta/CVD, heatmap, volume profile, whale, DOM, tape, SMC, market structure, levels, session VWAP, absorption, and the dashboards/scanner/checklist built on them) were removed from the frontend and then from the backend, together with the unused Redis collector `worker`. The Session Log below still describes them as they were built; `PROJECT.old.md` and git history hold the full earlier roadmap.
+> **Nov 2026 cleanup.** The order-flow and server-side analytics features (delta/CVD, heatmap, volume profile, whale, DOM, tape, SMC, market structure, levels, session VWAP, absorption, and the dashboards/scanner/checklist) were removed from the frontend and backend, together with the unused Redis collector `worker`. A Binance aggTrade-backed footprint chart has since been reintroduced; it displays recent trade-level history and live updates. The Session Log below still describes the earlier implementations; `PROJECT.old.md` and git history hold the full earlier roadmap.
 
 ---
 
@@ -66,7 +66,8 @@ DSA-Trading-Tool/
 │   │   │       ├── forex.py       # Alpha Vantage (forex) — out of scope v1
 │   │   │       └── stocks.py      # Polygon.io (stocks) — out of scope v1
 │   │   ├── websocket/
-│   │   │   └── candle_stream.py   # /ws/candles/{symbol}/{interval} — history + live klines + loadMore
+│   │   │   ├── candle_stream.py    # /ws/candles/{symbol}/{interval} — history + live klines + loadMore
+│   │   │   └── footprint_stream.py # /ws/footprint/{symbol}/{interval} — recent aggTrades + live feed
 │   │   ├── api/
 │   │   │   ├── auth.py            # /api/v1/auth/* — signup, login, logout, me, password, Google
 │   │   │   ├── symbols.py         # /api/v1/symbols/search
@@ -80,7 +81,7 @@ DSA-Trading-Tool/
 │   └── src/
 │       ├── components/
 │       │   ├── Auth/              # AuthModal, ProfileModal, AccountMenu, Avatar
-│       │   ├── Chart/             # TradingChart, ChartToolbar, context menu, sub-panel slots, Replay
+│       │   ├── Chart/             # TradingChart, FootprintCanvas, ChartToolbar, context menu, sub-panels, Replay
 │       │   ├── Drawing/           # Drawing engine, toolbars, style/settings modals, templates
 │       │   ├── Overlay/           # EMA, Bollinger overlays; RSI, StochRSI, MACD panels
 │       │   ├── Sidebar/           # Watchlist / symbol search, market info, rail
@@ -108,9 +109,10 @@ DSA-Trading-Tool/
 | `GET /api/v1/symbols/search` | Symbol search (Binance for v1) |
 | `GET /api/v1/sync`, `POST /api/v1/sync/batch` | Per-user settings/drawings sync (session required) |
 | `WS /ws/candles/{symbol}/{interval}` | Historical candles, live kline updates, `loadMore` scroll-back pagination |
+| `WS /ws/footprint/{symbol}/{interval}` | Up to 5,000 recent Binance aggregate trades plus live aggressor-side updates |
 | `/api/v1/payments/*` | _Planned (subscriptions Phase 2)_ |
 
-There is no background worker. Every live feed is opened on demand by `candle_stream.py` (one Binance kline connection per symbol/interval, shared across browser clients).
+There is no background worker. Live feeds are opened on demand by `candle_stream.py` (shared Binance kline stream) and `footprint_stream.py` (per-client aggregate-trade stream).
 
 ---
 
@@ -273,7 +275,7 @@ To go back to Docker later: stop the native services (`Stop-Service postgresql-x
 
 ### Session 8 — July 13, 2026
 
-**Built:** scroll-back pagination — `candle_stream.py` runs `relay_live()` + `handle_requests()` (`loadMore`→`historical_prepend`) concurrently; initial load 200→1000; `TradingChart` fires debounced `loadMore` near bar 0, guarded by refs; `prependCandles()` merges + de-dupes; visible range preserved across prepend; explicit last-100-bars range on load/switch.
+**Built:** scroll-back pagination — `candle_stream.py` runs `relay_live()` + `handle_requests()` (`loadMore`→`historical_prepend`) concurrently; initial history pages up to 5000 candles in Binance's 1000-row request limit; `TradingChart` fires debounced `loadMore` near bar 0, guarded by refs; `prependCandles()` merges + de-dupes; visible range preserved across prepend; explicit last-100-bars range on load/switch.
 **Delta sync (first pass):** removed post-load "align to main chart" call — diagnosis incomplete (see Session 9).
 
 ### Session 9 — July 16, 2026

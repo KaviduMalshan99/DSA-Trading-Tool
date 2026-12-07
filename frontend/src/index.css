@@ -451,7 +451,7 @@ body {
     left: 0;
     z-index: 60;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) repeat(3, 44px);
+    grid-template-columns: minmax(0, 1fr) repeat(4, 44px);
     align-items: center;
     gap: 4px;
     min-height: calc(60px + env(safe-area-inset-bottom));
@@ -894,7 +894,7 @@ body {
     left: 0;
     z-index: 60;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) repeat(3, 44px);
+    grid-template-columns: minmax(0, 1fr) repeat(4, 44px);
     align-items: center;
     gap: 4px;
     min-height: calc(50px + env(safe-area-inset-bottom));

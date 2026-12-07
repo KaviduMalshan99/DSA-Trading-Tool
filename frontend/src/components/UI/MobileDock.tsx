@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { TimeframeDropdown } from './TimeframeDropdown';
 import { useMarketStore } from '../../store/marketStore';
-import { useChartStore } from '../../store/chartStore';
+import { useChartStore, type ChartType } from '../../store/chartStore';
 import { useIndicatorStore, type IndicatorKey } from '../../store/indicatorStore';
 import {
   ACTION_TOOLS,
@@ -98,10 +98,14 @@ function MoreIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></svg>;
 }
 
-function ChartTypeIcon({ line }: { line: boolean }) {
-  return line
-    ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 6-6 4 3 8-8" /></svg>
-    : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18m10-18v18M4 8h6v8H4zm10 3h6v7h-6z" /></svg>;
+function ChartTypeIcon({ type }: { type: ChartType }) {
+  if (type === 'line') {
+    return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 6-6 4 3 8-8" /></svg>;
+  }
+  if (type === 'footprint') {
+    return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7v4H3zm11 0h7v4h-7zM3 10h7v4H3zm11 0h7v4h-7zM3 15h7v4H3zm11 0h7v4h-7zM11 3v18" /></svg>;
+  }
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18m10-18v18M4 8h6v8H4zm10 3h6v7h-6z" /></svg>;
 }
 
 interface MobileDockProps {
@@ -113,6 +117,8 @@ export function MobileDock({ onToggleWatchlist }: MobileDockProps) {
   const activeSymbol = useMarketStore((state) => state.activeSymbol);
   const chartType = useChartStore((state) => state.chartType);
   const setChartType = useChartStore((state) => state.setChartType);
+  const volumeVisible = useChartStore((state) => state.volumeVisible);
+  const setVolumeVisible = useChartStore((state) => state.setVolumeVisible);
   const activeIndicators = useIndicatorStore((state) => state.activeIndicators);
   const activeSubPanel = useIndicatorStore((state) => state.activeSubPanel);
   const toggleIndicator = useIndicatorStore((state) => state.toggleIndicator);
@@ -133,8 +139,22 @@ export function MobileDock({ onToggleWatchlist }: MobileDockProps) {
           <strong>{activeSymbol}</strong>
           <div className="mobile-dock-timeframe"><TimeframeDropdown /></div>
         </div>
-        <button className="mobile-dock-icon" onClick={() => setChartType(chartType === 'candle' ? 'line' : 'candle')} title={`Chart type: ${chartType}`}>
-          <ChartTypeIcon line={chartType === 'line'} />
+        <button
+          className="mobile-dock-icon"
+          onClick={() => setChartType(chartType === 'candle' ? 'line' : chartType === 'line' ? 'footprint' : 'candle')}
+          title={`Chart type: ${chartType}. Tap to switch.`}
+          aria-label={`Switch chart type from ${chartType}`}
+        >
+          <ChartTypeIcon type={chartType} />
+        </button>
+        <button
+          className={`mobile-dock-icon ${volumeVisible ? 'is-active' : ''}`}
+          onClick={() => setVolumeVisible(!volumeVisible)}
+          title={volumeVisible ? 'Hide volume bars' : 'Show volume bars'}
+          aria-label={volumeVisible ? 'Hide volume bars' : 'Show volume bars'}
+          aria-pressed={volumeVisible}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 17v-5m4 5V7m4 10v-8m4 8V4" /></svg>
         </button>
         <button className={`mobile-dock-icon ${sheetPage ? 'is-active' : ''}`} onClick={() => setSheetPage('home')} title="Add to chart" aria-label="Add to chart">
           <AddIcon />

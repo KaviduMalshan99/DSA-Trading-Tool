@@ -26,9 +26,19 @@ function LineIcon() {
   );
 }
 
+function FootprintIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5" fill="none">
+      <path d="M3 5h7v4H3zM14 5h7v4h-7zM3 10h7v4H3zM14 10h7v4h-7zM3 15h7v4H3zM14 15h7v4h-7z" />
+      <path d="M11 3v18" />
+    </svg>
+  );
+}
+
 const CHART_TYPES: { key: ChartType; label: string; Icon: () => JSX.Element }[] = [
   { key: 'candle', label: 'Candlesticks', Icon: CandlesIcon },
   { key: 'line',   label: 'Line',         Icon: LineIcon    },
+  { key: 'footprint', label: 'Footprint', Icon: FootprintIcon },
 ];
 
 function ChartTypeToggle() {
@@ -53,6 +63,28 @@ function ChartTypeToggle() {
         </button>
       ))}
     </div>
+  );
+}
+
+function VolumeToggle() {
+  const volumeVisible = useChartStore((s) => s.volumeVisible);
+  const setVolumeVisible = useChartStore((s) => s.setVolumeVisible);
+  const label = volumeVisible ? 'Hide volume bars' : 'Show volume bars';
+
+  return (
+    <button
+      onClick={() => setVolumeVisible(!volumeVisible)}
+      title={label}
+      aria-label={label}
+      aria-pressed={volumeVisible}
+      className={`px-2 h-6 rounded text-xs font-medium transition-colors ${
+        volumeVisible
+          ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
+          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+      }`}
+    >
+      Vol
+    </button>
   );
 }
 
@@ -148,6 +180,7 @@ export function ChartToolbar({ onOpenWatchlist }: { onOpenWatchlist: () => void 
       <div className="chart-toolbar-timeframe"><TimeframeDropdown /></div>
       <div className="chart-toolbar-favorite-intervals"><FavoriteIntervalButtons /></div>
       <div className="chart-toolbar-type"><ChartTypeToggle /></div>
+      <VolumeToggle />
       <div className="chart-toolbar-indicators"><IndicatorsDropdown /></div>
       <div className="chart-toolbar-favorite-indicators"><FavoriteIndicatorButtons /></div>
 

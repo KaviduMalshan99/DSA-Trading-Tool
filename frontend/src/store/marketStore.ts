@@ -21,6 +21,7 @@ export const INTERVAL_GROUPS: IntervalGroup[] = [
 export const ALL_INTERVALS: CandleInterval[] = INTERVAL_GROUPS.flatMap((g) => g.items);
 
 const FAV_INTERVALS_KEY = 'dsa-fav-intervals';
+const MAX_CANDLES = 10_000;
 
 function loadInitialFavoriteIntervals(): CandleInterval[] {
   try {
@@ -77,7 +78,7 @@ export const useMarketStore = create<MarketState>((set, get) => ({
       if (last && last.t === candle.t) {
         return { candles: [...state.candles.slice(0, -1), candle] };
       }
-      return { candles: [...state.candles, candle].slice(-2000) };
+      return { candles: [...state.candles, candle].slice(-MAX_CANDLES) };
     }),
   prependCandles: (older) =>
     set((state) => {
@@ -85,7 +86,7 @@ export const useMarketStore = create<MarketState>((set, get) => ({
       const firstT = state.candles[0]?.t;
       const filtered = firstT !== undefined ? older.filter((c) => c.t < firstT) : older;
       if (filtered.length === 0) return {};
-      return { candles: [...filtered, ...state.candles].slice(-2000) };
+      return { candles: [...filtered, ...state.candles].slice(-MAX_CANDLES) };
     }),
   setLoading: (isLoading) => set({ isLoading }),
   toggleFavoriteInterval: (interval) => {

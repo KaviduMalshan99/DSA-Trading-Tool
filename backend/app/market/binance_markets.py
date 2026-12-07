@@ -24,6 +24,10 @@ KLINES_URL: dict[Market, str] = {
     "spot": "https://api.binance.com/api/v3/klines",
     "perp": "https://fapi.binance.com/fapi/v1/klines",
 }
+AGG_TRADES_URL: dict[Market, str] = {
+    "spot": "https://api.binance.com/api/v3/aggTrades",
+    "perp": "https://fapi.binance.com/fapi/v1/aggTrades",
+}
 WS_BASE: dict[Market, str] = {
     "spot": "wss://stream.binance.com:9443/ws",
     # Futures market streams live under /market: the legacy fstream.binance.com/ws
