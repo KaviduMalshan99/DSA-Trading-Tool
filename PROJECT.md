@@ -2,11 +2,11 @@
 
 ## Project Overview
 
-DSA Trading Tool (Check Your Chart) is a web charting workspace for crypto traders. It streams live Binance candles to an interactive candlestick chart and gives traders drawing tools, client-side indicators, price alerts, a replay mode and a position calculator. Accounts sync settings and drawings across devices, and access is sold as a subscription (free trial, then paid via OnePay).
+DSA Trading Tool (Check Your Chart) is a web charting workspace for crypto traders. It streams Binance and MEXC market data to an interactive chart and gives traders drawing tools, client-side indicators, price alerts, a replay mode and a position calculator. Accounts sync settings and drawings across devices, and access is sold as a subscription (free trial, then paid via OnePay).
 
-**Scope:** crypto only (Binance spot). Forex and stocks providers exist in the backend for symbol search but are out of scope for v1.
+**Scope:** crypto charts support Binance and MEXC Spot and USDT perpetual markets. Forex and stocks providers exist in the backend for symbol search but are out of scope for v1.
 
-> **Nov 2026 cleanup.** The order-flow and server-side analytics features (delta/CVD, heatmap, volume profile, whale, DOM, tape, SMC, market structure, levels, session VWAP, absorption, and the dashboards/scanner/checklist) were removed from the frontend and backend, together with the unused Redis collector `worker`. A Binance aggTrade-backed footprint chart has since been reintroduced; it displays recent trade-level history and live updates. The Session Log below still describes the earlier implementations; `PROJECT.old.md` and git history hold the full earlier roadmap.
+> **Nov 2026 cleanup.** The order-flow and server-side analytics features (delta/CVD, heatmap, volume profile, whale, DOM, tape, SMC, market structure, levels, session VWAP, absorption, and the dashboards/scanner/checklist) were removed from the frontend and backend, together with the unused Redis collector `worker`. An exchange-aware footprint chart has since been reintroduced; it displays recent trade-level history and live updates. The Session Log below still describes the earlier implementations; `PROJECT.old.md` and git history hold the full earlier roadmap.
 
 ---
 
@@ -17,12 +17,12 @@ DSA Trading Tool (Check Your Chart) is a web charting workspace for crypto trade
 | Layer                | Technology                                                      |
 | -------------------- | --------------------------------------------------------------- |
 | API framework        | Python 3.12 FastAPI (async)                                     |
-| Live candles         | FastAPI WebSocket relaying a direct Binance kline stream        |
+| Live candles         | FastAPI WebSocket relaying Binance updates and polling MEXC klines |
 | Database             | PostgreSQL 16 via SQLAlchemy 2 async (raw SQL migrations)       |
 | Cache / rate limits  | Redis 7 (rate limiting; fails open when Redis is down)          |
 | Auth                 | JWT in an httpOnly cookie (Bearer fallback), optional Google OAuth |
 | Payments             | OnePay (LKR) — see `docs/subscriptions-plan.md`                 |
-| Market data — crypto | Binance REST + WebSocket                                        |
+| Market data — crypto | Binance REST + WebSocket; MEXC Spot and USDT perpetual REST      |
 | Market data — forex / stocks | Alpha Vantage / Polygon.io symbol search — _out of scope for v1_ |
 | Containerisation     | Docker + Docker Compose                                         |
 
@@ -60,6 +60,8 @@ DSA-Trading-Tool/
 │   │   │   ├── user_data.py       # Per-user synced key/value data
 │   │   │   └── candle.py          # CandleRecord (legacy table, not written by any code)
 │   │   ├── market/
+│   │   │   ├── binance_markets.py # Binance exchange info, parsing, tick sizes
+│   │   │   ├── mexc_markets.py    # MEXC Spot/perpetual symbols, candles, tickers, trades
 │   │   │   └── providers/
 │   │   │       ├── base.py        # Abstract BaseProvider + dataclasses
 │   │   │       ├── binance.py     # Binance provider (crypto)
@@ -106,13 +108,15 @@ DSA-Trading-Tool/
 | --- | --- |
 | `GET /health` | DB + Redis status |
 | `/api/v1/auth/*` | signup, login, logout, logout-all, `me` (GET/PATCH), password, Google start/callback |
-| `GET /api/v1/symbols/search` | Symbol search (Binance for v1) |
+| `GET /api/v1/symbols/search` | Binance and MEXC Spot/perpetual symbol search |
+| `GET /api/v1/symbols/info/{symbol}` | Cached exchange tick size and market info |
+| `GET /api/v1/symbols/ticker/{symbol}` | Normalized MEXC 24-hour ticker |
 | `GET /api/v1/sync`, `POST /api/v1/sync/batch` | Per-user settings/drawings sync (session required) |
-| `WS /ws/candles/{symbol}/{interval}` | Historical candles, live kline updates, `loadMore` scroll-back pagination |
-| `WS /ws/footprint/{symbol}/{interval}` | Up to 5,000 recent Binance aggregate trades plus live aggressor-side updates |
+| `WS /ws/candles/{symbol}/{interval}` | Historical candles, live updates, and `loadMore` scroll-back pagination |
+| `WS /ws/footprint/{symbol}/{interval}` | Recent exchange trades and live aggressor-side updates |
 | `/api/v1/payments/*` | _Planned (subscriptions Phase 2)_ |
 
-There is no background worker. Live feeds are opened on demand by `candle_stream.py` (shared Binance kline stream) and `footprint_stream.py` (per-client aggregate-trade stream).
+There is no background worker. Binance live feeds use its WebSocket streams. MEXC candle and footprint feeds are refreshed from its public REST endpoints while a client is connected. MEXC symbols use an `MEXC:` prefix (for example, `MEXC:BTCUSDT.P`) so matching Binance and MEXC listings remain distinct in watchlists, alerts, and drawings. Unqualified saved symbols remain Binance listings.
 
 ---
 
@@ -120,7 +124,7 @@ There is no background worker. Live feeds are opened on demand by `candle_stream
 
 ```
 ┌──────────────┐  kline WS + REST history  ┌──────────────────────┐
-│   Binance    │ ─────────────────────────▶│  candle_stream.py    │
+│ Binance/MEXC │ ─────────────────────────▶│  candle_stream.py    │
 └──────────────┘                           │  /ws/candles/{s}/{i} │
                                            └──────────┬───────────┘
                                                       │ WebSocket
@@ -136,8 +140,8 @@ There is no background worker. Live feeds are opened on demand by `candle_stream
 
 ## Current Feature Set
 
-- **Chart:** candlesticks, zoom/pan/crosshair, 1m–1M timeframes, scroll-back history, timezone setting, candle colour and theme settings, price-scale controls, snapshot, full screen.
-- **Symbols:** all Binance USDT pairs via search, persisted watchlist with favourites, market info panel.
+- **Chart:** candlesticks, zoom/pan/crosshair, exchange-supported timeframes, scroll-back history, timezone setting, candle colour and theme settings, price-scale controls, snapshot, full screen.
+- **Symbols:** Binance and MEXC USDT Spot/perpetual pairs via search, persisted exchange-qualified watchlist with favourites, market info panel.
 - **Drawing tools:** trend/horizontal/vertical lines and rays, rectangles, circles, brush, arrows, Fibonacci, channels, patterns, Long/Short Position, Price/Date Range, anchored VWAP; style toolbar, templates, favourites, Undo. Drawing also works on the RSI, StochRSI and MACD panels.
 - **Indicators (client-side):** EMA, Bollinger Bands, RSI, StochRSI, MACD — run live and in replay.
 - **Alerts:** price alerts only (edge-triggered, one-shot or re-arm, per symbol).
@@ -265,7 +269,7 @@ To go back to Docker later: stop the native services (`Stop-Service postgresql-x
 
 ### Session 6 — July 10, 2026
 
-**Built:** header snapshot menu (download/copy/copy-link/open-in-tab) compositing lightweight-charts `takeScreenshot()` with all overlay canvases; full screen toggle; `ChartSettingsModal` for candle Body/Border/Wick colors backed by `candleStyleStore`; collapsible watchlist rail (`SidebarRail.tsx`); fixed watchlist search (was filtering a hardcoded 15-symbol array — wired to `/symbols/search` with 300ms debounce); persisted `watchlistStore` with +/✓ add button; left-toolbar icon-size consistency (all 20px), removed divider lines.
+**Built:** header snapshot menu (download/copy/copy-link/open-in-tab) compositing lightweight-charts `takeScreenshot()` with all overlay canvases; full screen toggle; `ChartSettingsModal` for candle Body/Border/Wick colors backed by `candleStyleStore`; collapsible watchlist rail (`SidebarRail.tsx`); watchlist search wired to `/symbols/search` with 300ms debounce and opened from the watchlist's add button; persisted `watchlistStore`; left-toolbar icon-size consistency (all 20px), removed divider lines.
 **Key fix:** swatch popover clipping was `overflow-y-auto` on the modal wrapper, not z-index.
 
 ### Session 7 — July 13, 2026

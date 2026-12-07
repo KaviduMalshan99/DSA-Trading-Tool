@@ -1,11 +1,15 @@
 import { useState, useRef, useEffect } from 'react';
 import { useMarketStore, INTERVAL_GROUPS } from '../../store/marketStore';
+import { supportsInterval } from '../../utils/symbol';
 import { FavoriteStarButton } from './FavoriteStarButton';
 
 export function TimeframeDropdown() {
-  const { activeInterval, setActiveInterval, favoriteIntervals, toggleFavoriteInterval } = useMarketStore();
+  const { activeSymbol, activeInterval, setActiveInterval, favoriteIntervals, toggleFavoriteInterval } = useMarketStore();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const availableGroups = INTERVAL_GROUPS
+    .map((group) => ({ ...group, items: group.items.filter((interval) => supportsInterval(activeSymbol, interval)) }))
+    .filter((group) => group.items.length > 0);
 
   useEffect(() => {
     if (!open) return;
@@ -48,7 +52,7 @@ export function TimeframeDropdown() {
             }
           `}</style>
 
-          {INTERVAL_GROUPS.map((group) => (
+          {availableGroups.map((group) => (
             <div key={group.label}>
               <div className="px-3 pt-2 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] select-none">
                 {group.label}

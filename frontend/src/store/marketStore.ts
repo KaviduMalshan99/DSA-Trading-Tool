@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { saveLocal } from '../services/persist';
+import { supportsInterval } from '../utils/symbol';
 import type { Candle, MarketType, CandleInterval } from '../types/market';
 
 export interface IntervalGroup {
@@ -66,11 +67,23 @@ export const useMarketStore = create<MarketState>((set, get) => ({
   isLoading: false,
   favoriteIntervals: loadInitialFavoriteIntervals(),
 
-  setSymbol:         (symbol)   => set({ activeSymbol: symbol, candles: [] }),
-  setActiveSymbol:   (symbol)   => set({ activeSymbol: symbol, candles: [] }),
+  setSymbol: (symbol) => set((state) => ({
+    activeSymbol: symbol,
+    activeInterval: supportsInterval(symbol, state.activeInterval) ? state.activeInterval : '1h',
+    candles: [],
+  })),
+  setActiveSymbol: (symbol) => set((state) => ({
+    activeSymbol: symbol,
+    activeInterval: supportsInterval(symbol, state.activeInterval) ? state.activeInterval : '1h',
+    candles: [],
+  })),
   setMarket:         (market)   => set({ activeMarket: market }),
-  setInterval:       (interval) => set({ activeInterval: interval, candles: [] }),
-  setActiveInterval: (interval) => set({ activeInterval: interval, candles: [] }),
+  setInterval: (interval) => set((state) => (
+    supportsInterval(state.activeSymbol, interval) ? { activeInterval: interval, candles: [] } : {}
+  )),
+  setActiveInterval: (interval) => set((state) => (
+    supportsInterval(state.activeSymbol, interval) ? { activeInterval: interval, candles: [] } : {}
+  )),
   setCandles: (candles) => set({ candles }),
   appendCandle: (candle) =>
     set((state) => {

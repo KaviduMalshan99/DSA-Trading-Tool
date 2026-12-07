@@ -6,7 +6,7 @@ import { rawSymbol } from './symbol';
 const QUOTE_SUFFIXES = ['USDT', 'FDUSD', 'USDC', 'BUSD', 'TUSD', 'BTC', 'ETH', 'BNB']
   .sort((a, b) => b.length - a.length);
 
-/** "PEPEUSDT" / "PEPEUSDT.P" → "PEPE". Returns the full pair if stripping would leave nothing. */
+/** "MEXC:PEPEUSDT.P" → "PEPE". Returns the full pair if stripping would leave nothing. */
 export function baseAsset(symbol: string): string {
   const pair = rawSymbol(symbol);
   const upper = pair.toUpperCase();

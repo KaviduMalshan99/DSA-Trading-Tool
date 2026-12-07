@@ -1,10 +1,4 @@
-"""
-Binance spot + USD-M perpetual futures, addressed by one display symbol.
-
-Display symbols follow TradingView: spot is the raw pair ("BTCUSDT"), a
-perpetual carries a ".P" suffix ("BTCUSDT.P"). The suffix is ours only; it is
-always stripped before a symbol reaches a Binance URL or stream name.
-"""
+"""Crypto listing identity and Binance spot / USD-M perpetual market data."""
 import asyncio
 import logging
 import re
@@ -15,10 +9,12 @@ import aiohttp
 
 logger = logging.getLogger(__name__)
 
+Exchange = Literal["binance", "mexc"]
 Market = Literal["spot", "perp"]
 
 PERP_SUFFIX = ".P"
 _SYMBOL_RE = re.compile(r"[A-Z0-9]{2,30}(\.P)?")
+_DISPLAY_SYMBOL_RE = re.compile(r"(?:(BINANCE|MEXC):)?([A-Z0-9]{2,30})(\.P)?")
 
 KLINES_URL: dict[Market, str] = {
     "spot": "https://api.binance.com/api/v3/klines",
@@ -46,20 +42,25 @@ INTERVALS: dict[Market, frozenset[str]] = {
 }
 
 
-def parse_symbol(symbol: str) -> tuple[Market, str]:
-    """"btcusdt" -> ("spot", "BTCUSDT"); "BTCUSDT.P" -> ("perp", "BTCUSDT").
-    Raises ValueError for anything that isn't a plain [A-Z0-9] pair with an
-    optional ".P" suffix, so arbitrary strings never reach a Binance URL."""
+def parse_symbol(symbol: str) -> tuple[Exchange, Market, str]:
+    """Parse a saved chart symbol into exchange, market type, and pair.
+
+    "MEXC:BTCUSDT.P" -> ("mexc", "perp", "BTCUSDT"). The exchange prefix
+    keeps same-named listings distinct while retaining old Binance symbols.
+    """
     s = symbol.upper()
-    if _SYMBOL_RE.fullmatch(s) is None:
+    match = _DISPLAY_SYMBOL_RE.fullmatch(s)
+    if match is None:
         raise ValueError("invalid symbol")
-    if s.endswith(PERP_SUFFIX):
-        return "perp", s[: -len(PERP_SUFFIX)]
-    return "spot", s
+    exchange, raw, suffix = match.groups()
+    exchange_id: Exchange = "mexc" if exchange == "MEXC" else "binance"
+    market: Market = "perp" if suffix else "spot"
+    return exchange_id, market, raw
 
 
-def display_symbol(market: Market, raw: str) -> str:
-    return f"{raw}{PERP_SUFFIX}" if market == "perp" else raw
+def display_symbol(exchange: Exchange, market: Market, raw: str) -> str:
+    pair = f"{raw}{PERP_SUFFIX}" if market == "perp" else raw
+    return f"MEXC:{pair}" if exchange == "mexc" else pair
 
 
 # ── exchangeInfo cache ──────────────────────────────────────────────────────

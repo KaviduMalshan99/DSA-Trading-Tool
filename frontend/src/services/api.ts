@@ -142,9 +142,19 @@ export const api = {
     request<{ results: string[] }>(`/symbols/search?q=${encodeURIComponent(q)}&market=${market}`),
 
   symbolInfo: (symbol: string) =>
-    request<{ symbol: string; market: 'spot' | 'perp'; tick_size: string }>(
+    request<{ symbol: string; exchange: 'binance' | 'mexc'; market: 'spot' | 'perp'; tick_size: string }>(
       `/symbols/info/${encodeURIComponent(symbol)}`,
     ),
+
+  symbolTicker: (symbol: string) =>
+    request<{
+      lastPrice: string;
+      priceChange: string;
+      priceChangePercent: string;
+      highPrice: string;
+      lowPrice: string;
+      volume: string;
+    }>(`/symbols/ticker/${encodeURIComponent(symbol)}`),
 
   // ── Auth (session lives in an httpOnly cookie; nothing is stored client-side) ──
   authSignup: (email: string, password: string) =>

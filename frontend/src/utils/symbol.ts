@@ -1,22 +1,38 @@
-// Display symbols follow TradingView: spot is the raw Binance pair ("BTCUSDT"),
-// a USD-M perpetual carries a ".P" suffix ("BTCUSDT.P"). The suffix is ours
-// only — strip it before talking to Binance or splitting base/quote.
+// Spot symbols keep their pair; perpetuals use a ".P" suffix. MEXC listings
+// also carry an exchange prefix so they remain distinct from Binance pairs.
 
 import { useEffect, useState } from 'react';
 import { api } from '../services/api';
 
 export const PERP_SUFFIX = '.P';
+export const MEXC_SUPPORTED_INTERVALS = new Set([
+  '1m', '5m', '15m', '30m', '1h', '4h', '8h', '1d', '1w', '1M',
+]);
 
 export function isPerp(symbol: string): boolean {
   return symbol.toUpperCase().endsWith(PERP_SUFFIX);
 }
 
-/** "BTCUSDT.P" → "BTCUSDT"; spot symbols are returned as-is. */
-export function rawSymbol(symbol: string): string {
-  return isPerp(symbol) ? symbol.slice(0, -PERP_SUFFIX.length) : symbol;
+export function isMexc(symbol: string): boolean {
+  return symbol.toUpperCase().startsWith('MEXC:');
 }
 
-/** Binance 24h ticker URL for the symbol's market (both send CORS `*`). */
+export function supportsInterval(symbol: string, interval: string): boolean {
+  return !isMexc(symbol) || MEXC_SUPPORTED_INTERVALS.has(interval);
+}
+
+/** Strip the exchange prefix while retaining the perpetual suffix for display. */
+export function visibleSymbol(symbol: string): string {
+  return symbol.replace(/^(?:BINANCE|MEXC):/i, '');
+}
+
+/** "MEXC:BTCUSDT.P" → "BTCUSDT"; spot symbols are returned as-is. */
+export function rawSymbol(symbol: string): string {
+  const visible = visibleSymbol(symbol);
+  return isPerp(visible) ? visible.slice(0, -PERP_SUFFIX.length) : visible;
+}
+
+/** Binance 24h ticker URL; MEXC tickers are fetched through the backend API. */
 export function ticker24hUrl(symbol: string): string {
   const raw = encodeURIComponent(rawSymbol(symbol).toUpperCase());
   return isPerp(symbol)
@@ -25,9 +41,8 @@ export function ticker24hUrl(symbol: string): string {
 }
 
 // ── Perp tick size ──────────────────────────────────────────────────────────
-// Perpetual prices sit on a coarser grid than spot (BTCUSDT.P ticks 0.10), so
-// perps are displayed at their tick's decimals, as TradingView does. Spot keeps
-// the magnitude-based decimals from priceFormat.ts unchanged.
+// Perpetual prices sit on a coarser grid than spot, so they use the exchange's
+// tick precision. Spot keeps the magnitude-based decimals from priceFormat.ts.
 
 export interface TickInfo {
   decimals: number;

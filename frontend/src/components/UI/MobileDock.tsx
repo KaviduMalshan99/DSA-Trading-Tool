@@ -18,6 +18,7 @@ import {
   type DrawingTool,
 } from '../../store/drawingStore';
 import { useActivePaneToolAllowed } from '../../store/drawingPanes';
+import { visibleSymbol } from '../../utils/symbol';
 
 type SheetPage = 'home' | 'indicators' | 'drawings';
 
@@ -135,8 +136,9 @@ export function MobileDock({ onToggleWatchlist }: MobileDockProps) {
   return (
     <>
       <nav className="mobile-dock" aria-label="Mobile chart controls">
-        <div className="mobile-dock-symbol" title={activeSymbol}>
-          <strong>{activeSymbol}</strong>
+        <div className="mobile-dock-symbol" title={`${visibleSymbol(activeSymbol)} · ${activeSymbol.startsWith('MEXC:') ? 'MEXC' : 'BINANCE'}`}>
+          <strong>{visibleSymbol(activeSymbol)}</strong>
+          {activeSymbol.startsWith('MEXC:') && <span>MEXC</span>}
           <div className="mobile-dock-timeframe"><TimeframeDropdown /></div>
         </div>
         <button

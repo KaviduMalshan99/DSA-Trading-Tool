@@ -6,6 +6,7 @@ import { useIndicatorStore } from '../../store/indicatorStore';
 import { ReplayControls } from './ReplayControls';
 import { CoinIcon } from '../UI/CoinIcon';
 import { getExchange } from '../../utils/exchange';
+import { supportsInterval, visibleSymbol } from '../../utils/symbol';
 
 function CandlesIcon() {
   return (
@@ -93,10 +94,11 @@ function VolumeToggle() {
 function FavoriteIntervalButtons() {
   const favoriteIntervals = useMarketStore((s) => s.favoriteIntervals);
   const activeInterval    = useMarketStore((s) => s.activeInterval);
+  const activeSymbol      = useMarketStore((s) => s.activeSymbol);
   const setActiveInterval = useMarketStore((s) => s.setActiveInterval);
 
   if (favoriteIntervals.length === 0) return null;
-  const sorted = ALL_INTERVALS.filter((iv) => favoriteIntervals.includes(iv));
+  const sorted = ALL_INTERVALS.filter((iv) => favoriteIntervals.includes(iv) && supportsInterval(activeSymbol, iv));
 
   return (
     <div className="flex items-center gap-0.5">
@@ -170,7 +172,7 @@ export function ChartToolbar({ onOpenWatchlist }: { onOpenWatchlist: () => void 
         className="chart-toolbar-symbol flex items-center gap-2 px-2 py-1 rounded text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
       >
         <CoinIcon symbol={activeSymbol} size={19} />
-        <span>{activeSymbol}</span>
+        <span>{visibleSymbol(activeSymbol)}</span>
         {exchange && <span className="text-[10px] font-normal text-[var(--text-muted)]">{exchange}</span>}
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M12 5v14M5 12h14" />

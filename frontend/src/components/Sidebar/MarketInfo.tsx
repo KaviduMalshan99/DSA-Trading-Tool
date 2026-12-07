@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
+import { api } from '../../services/api';
 import { useMarketStore } from '../../store/marketStore';
 import { formatPrice } from '../../utils/priceFormat';
 import { CoinIcon } from '../UI/CoinIcon';
 import { getExchange } from '../../utils/exchange';
-import { ticker24hUrl, usePerpTick } from '../../utils/symbol';
+import { isMexc, ticker24hUrl, usePerpTick, visibleSymbol } from '../../utils/symbol';
 
 interface Ticker24hr {
   lastPrice: string;
@@ -27,12 +28,18 @@ export function MarketInfo() {
 
     async function fetchTicker() {
       try {
-        // Spot → api.binance.com, BTCUSDT.P → fapi.binance.com (both allow browser CORS).
-        const res = await fetch(ticker24hUrl(activeSymbol));
-        if (!res.ok) return;
-        const data = await res.json() as Ticker24hr;
+        let data: Ticker24hr;
+        if (isMexc(activeSymbol)) {
+          data = await api.symbolTicker(activeSymbol);
+        } else {
+          const res = await fetch(ticker24hUrl(activeSymbol));
+          if (!res.ok) throw new Error(`Ticker request failed (${res.status})`);
+          data = await res.json() as Ticker24hr;
+        }
         if (!cancelled) { setTicker(data); setLoading(false); }
-      } catch { /* ignore network errors */ }
+      } catch {
+        if (!cancelled) { setTicker(null); setLoading(false); }
+      }
     }
 
     fetchTicker();
@@ -56,7 +63,7 @@ export function MarketInfo() {
     <div className="p-3 border-b border-[var(--border-color)] bg-[var(--bg-app)]">
       <div className="flex items-center gap-2 text-xs text-[var(--text-muted)] uppercase tracking-wider mb-1">
         <CoinIcon symbol={activeSymbol} size={20} />
-        <span>{activeSymbol}</span>
+        <span>{visibleSymbol(activeSymbol)}</span>
         {exchange && <span className="text-[10px]">· {exchange}</span>}
       </div>
 

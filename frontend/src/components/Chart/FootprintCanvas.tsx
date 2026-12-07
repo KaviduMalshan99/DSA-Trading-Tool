@@ -4,6 +4,7 @@ import { useChartStore } from '../../store/chartStore';
 import { useMarketStore } from '../../store/marketStore';
 import { toChartTime } from '../../utils/chartTime';
 import type { CandleInterval } from '../../types/market';
+import { getExchange } from '../../utils/exchange';
 
 const WS_BASE = import.meta.env.VITE_WS_URL ?? 'ws://localhost:8000';
 const ROW_TICKS = 10;
@@ -109,6 +110,7 @@ export function FootprintCanvas({ chartRef, seriesRef, chartReady }: FootprintCa
   const chartType = useChartStore((state) => state.chartType);
   const activeSymbol = useMarketStore((state) => state.activeSymbol);
   const activeInterval = useMarketStore((state) => state.activeInterval);
+  const exchange = getExchange(activeSymbol) ?? 'BINANCE';
   const [status, setStatus] = useState('');
   const enabled = chartType === 'footprint';
 
@@ -130,12 +132,12 @@ export function FootprintCanvas({ chartRef, seriesRef, chartReady }: FootprintCa
     barsRef.current.clear();
     rowStepRef.current = 0;
     lastTradeIdRef.current = -1;
-    setStatus('Connecting to Binance trades…');
+    setStatus(`Connecting to ${exchange} trades…`);
 
     function connect() {
       if (stopped) return;
       feedError = null;
-      setStatus('Connecting to Binance trades…');
+      setStatus(`Connecting to ${exchange} trades…`);
       socket = new WebSocket(`${WS_BASE}/ws/footprint/${activeSymbol}/${activeInterval}`);
 
       socket.onmessage = (event) => {
@@ -173,8 +175,8 @@ export function FootprintCanvas({ chartRef, seriesRef, chartReady }: FootprintCa
           lastTradeIdRef.current = message.trades.at(-1)?.id ?? -1;
           setStatus(
             message.trades.length
-              ? `Binance footprint · last ${message.trades.length.toLocaleString()} agg. trades only`
-              : 'Binance footprint · waiting for trades',
+              ? `${exchange} footprint · last ${message.trades.length.toLocaleString()} trades only`
+              : `${exchange} footprint · waiting for trades`,
           );
           scheduleDraw();
           return;
@@ -189,14 +191,14 @@ export function FootprintCanvas({ chartRef, seriesRef, chartReady }: FootprintCa
       };
 
       socket.onerror = () => {
-        feedError = 'Binance footprint connection failed';
+        feedError = `${exchange} footprint connection failed`;
         setStatus(feedError);
         socket?.close();
       };
 
       socket.onclose = () => {
         if (!stopped) {
-          setStatus(feedError ? `${feedError} · retrying…` : 'Reconnecting to Binance trades…');
+          setStatus(feedError ? `${feedError} · retrying…` : `Reconnecting to ${exchange} trades…`);
           reconnectTimer = setTimeout(connect, 2000);
         }
       };
@@ -213,7 +215,7 @@ export function FootprintCanvas({ chartRef, seriesRef, chartReady }: FootprintCa
         frameRef.current = null;
       }
     };
-  }, [activeInterval, activeSymbol, chartReady, enabled, scheduleDraw]);
+  }, [activeInterval, activeSymbol, chartReady, enabled, exchange, scheduleDraw]);
 
   useEffect(() => {
     if (!enabled || !chartReady) return;

@@ -8,7 +8,7 @@ import { useThemeStore, type Theme } from '../../store/themeStore';
 import { useChartSync } from '../../hooks/useChartSync';
 import { setSeriesData, toVolumeBar, updateSeriesBar } from '../../utils/chartSeriesFeed';
 import { decimalsForPrice, formatPrice } from '../../utils/priceFormat';
-import { usePerpTick } from '../../utils/symbol';
+import { usePerpTick, visibleSymbol } from '../../utils/symbol';
 import type { Candle } from '../../types/market';
 import { CoinIcon } from '../UI/CoinIcon';
 import { getExchange } from '../../utils/exchange';
@@ -536,7 +536,7 @@ export function TradingChart({ sharedChartRef, sharedSeriesRef, sharedVolumeSeri
         <div className="chart-legend-readout flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="chart-legend-symbol flex items-center gap-1.5">
             <CoinIcon symbol={activeSymbol} size={18} />
-            <span className="text-[var(--chart-text)] text-sm font-semibold tracking-wider">{activeSymbol}</span>
+            <span className="text-[var(--chart-text)] text-sm font-semibold tracking-wider">{visibleSymbol(activeSymbol)}</span>
             {exchange && <span className="text-[var(--text-muted)] text-xs">· {exchange}</span>}
             <span className="text-[var(--text-muted)] text-xs">· {activeInterval}</span>
           </span>

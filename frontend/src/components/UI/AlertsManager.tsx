@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMarketStore } from '../../store/marketStore';
 import { useAlertsStore, type Alert } from '../../store/alertsStore';
 import { formatPrice } from '../../utils/priceFormat';
+import { visibleSymbol } from '../../utils/symbol';
 import { formatChartClock } from '../../utils/chartTime';
 
 interface Props {
@@ -69,7 +70,7 @@ export function AlertsManager({ onClose }: Props) {
         <div className="p-4 overflow-y-auto" style={{ flex: 1 }}>
           {/* ── Create form ── */}
           <div className="text-xs text-[var(--text-muted)] uppercase tracking-wide mb-2">
-            New alert · {activeSymbol}{currentPrice !== null && <span className="normal-case"> · now {formatPrice(currentPrice)}</span>}
+            New alert · {visibleSymbol(activeSymbol)}{currentPrice !== null && <span className="normal-case"> · now {formatPrice(currentPrice)}</span>}
           </div>
 
           <div className="flex flex-col gap-2 mb-3">

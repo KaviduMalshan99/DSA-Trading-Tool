@@ -1,12 +1,14 @@
 import asyncio
 import json
 import logging
+from collections import deque
 from typing import TypedDict
 
 import aiohttp
 import websockets
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
+from app.market import mexc_markets
 from app.market.binance_markets import (
     AGG_TRADES_URL,
     INTERVALS,
@@ -29,6 +31,75 @@ class AggregatedTrade(TypedDict):
     p: str
     q: str
     m: bool
+
+
+def _trade_signature(trade: dict[str, int | str | bool]) -> tuple[int, str, str, bool]:
+    return (
+        int(trade["t"]),
+        str(trade["p"]),
+        str(trade["q"]),
+        bool(trade["m"]),
+    )
+
+
+async def _relay_mexc_trades(
+    ws: WebSocket,
+    market: Market,
+    raw: str,
+    tick_size: str,
+) -> None:
+    timeout = aiohttp.ClientTimeout(total=10)
+    seen: set[tuple[int, str, str, bool]] = set()
+    seen_order: deque[tuple[int, str, str, bool]] = deque()
+    next_id = 0
+
+    def remember(signature: tuple[int, str, str, bool]) -> bool:
+        if signature in seen:
+            return False
+        seen.add(signature)
+        seen_order.append(signature)
+        if len(seen_order) > 10_000:
+            seen.discard(seen_order.popleft())
+        return True
+
+    async with aiohttp.ClientSession(timeout=timeout) as session:
+        history = await mexc_markets.fetch_recent_trades(session, market, raw)
+        trades: list[AggregatedTrade] = []
+        for trade in history:
+            signature = _trade_signature(trade)
+            remember(signature)
+            trades.append({
+                "id": next_id,
+                "t": int(trade["t"]),
+                "p": str(trade["p"]),
+                "q": str(trade["q"]),
+                "m": bool(trade["m"]),
+            })
+            next_id += 1
+        await ws.send_json({
+            "type": "historical",
+            "tickSize": tick_size,
+            "trades": trades,
+        })
+
+        while True:
+            await asyncio.sleep(2)
+            latest = await mexc_markets.fetch_recent_trades(session, market, raw)
+            for trade in latest:
+                signature = _trade_signature(trade)
+                if not remember(signature):
+                    continue
+                await ws.send_json({
+                    "type": "trade",
+                    "trade": {
+                        "id": next_id,
+                        "t": int(trade["t"]),
+                        "p": str(trade["p"]),
+                        "q": str(trade["q"]),
+                        "m": bool(trade["m"]),
+                    },
+                })
+                next_id += 1
 
 
 async def _fetch_recent_trades(
@@ -90,22 +161,33 @@ async def _queue_live_trades(
 async def footprint_stream(ws: WebSocket, symbol: str, interval: str):
     await ws.accept()
     try:
-        market, raw = parse_symbol(symbol)
+        exchange, market, raw = parse_symbol(symbol)
     except ValueError:
         await ws.send_json({"type": "error", "message": "Invalid symbol"})
         await ws.close(code=1008)
         return
 
-    if interval not in INTERVALS[market]:
+    supported_intervals = (
+        INTERVALS[market] if exchange == "binance" else mexc_markets.INTERVALS[market]
+    )
+    if interval not in supported_intervals:
         await ws.send_json({"type": "error", "message": "Invalid interval"})
         await ws.close(code=1008)
         return
 
     try:
-        tick_size = await get_tick_size(market, raw)
+        tick_size = (
+            await get_tick_size(market, raw)
+            if exchange == "binance"
+            else await mexc_markets.get_tick_size(market, raw)
+        )
         if not tick_size:
-            await ws.send_json({"type": "error", "message": "Binance tick size is unavailable for this symbol"})
+            await ws.send_json({"type": "error", "message": f"{exchange.upper()} tick size is unavailable for this symbol"})
             await ws.close(code=1011)
+            return
+
+        if exchange == "mexc":
+            await _relay_mexc_trades(ws, market, raw, tick_size)
             return
 
         stream_url = f"{WS_BASE[market]}/{raw.lower()}@aggTrade"
@@ -161,9 +243,9 @@ async def footprint_stream(ws: WebSocket, symbol: str, interval: str):
         TypeError,
         ValueError,
     ) as exc:
-        logger.warning("Binance footprint feed failed for %s: %s", symbol, exc)
+        logger.warning("%s footprint feed failed for %s: %s", exchange.upper(), symbol, exc)
         try:
-            await ws.send_json({"type": "error", "message": "Unable to load Binance footprint data"})
+            await ws.send_json({"type": "error", "message": f"Unable to load {exchange.upper()} footprint data"})
             await ws.close(code=1011)
         except WebSocketDisconnect:
             return

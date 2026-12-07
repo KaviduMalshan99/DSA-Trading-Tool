@@ -1,20 +1,49 @@
 import asyncio
 import json
+import logging
+import time
 import aiohttp
 import websockets
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-from app.market.binance_markets import INTERVALS, KLINES_URL, WS_BASE, Market, display_symbol, parse_symbol
+from app.market import mexc_markets
+from app.market.binance_markets import (
+    INTERVALS,
+    KLINES_URL,
+    WS_BASE,
+    Exchange,
+    Market,
+    display_symbol,
+    parse_symbol,
+)
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
-_KLINE_PAGE_SIZE = 1000
 _INITIAL_HISTORY_LIMIT = 5000
 
 
 async def _fetch_klines(
-    market: Market, raw: str, display: str, interval: str, limit: int = 1000, end_time: int | None = None
+    exchange: Exchange,
+    market: Market,
+    raw: str,
+    display: str,
+    interval: str,
+    limit: int = 1000,
+    end_time: int | None = None,
+    start_time: int | None = None,
 ) -> list[dict]:
+    if exchange == "mexc":
+        if market == "spot" and end_time is not None and start_time is None:
+            start_time = end_time - mexc_markets.interval_duration_ms(interval) * limit
+        rows = await mexc_markets.fetch_klines(
+            market, raw, interval, limit, end_time=end_time, start_time=start_time
+        )
+        return [
+            {"symbol": display, **row, "interval": interval}
+            for row in rows
+        ]
+
     params = {"symbol": raw, "interval": interval, "limit": limit}
     if end_time is not None:
         params["endTime"] = end_time
@@ -39,16 +68,25 @@ async def _fetch_klines(
 
 
 async def _fetch_recent_klines(
-    market: Market, raw: str, display: str, interval: str, limit: int
+    exchange: Exchange, market: Market, raw: str, display: str, interval: str, limit: int
 ) -> list[dict]:
     candles: list[dict] = []
     end_time: int | None = None
+    if exchange == "mexc" and market == "spot":
+        page_size = 500
+    elif exchange == "mexc" and market == "perp":
+        page_size = 2000
+    else:
+        page_size = 1000
 
     while len(candles) < limit:
-        page_limit = min(_KLINE_PAGE_SIZE, limit - len(candles))
-        response = await _fetch_klines(market, raw, display, interval, page_limit, end_time)
+        page_limit = min(page_size, limit - len(candles))
+        response = await _fetch_klines(
+            exchange, market, raw, display, interval, page_limit, end_time
+        )
         if not response:
             break
+        response.sort(key=lambda candle: candle["t"])
 
         page = [
             candle for candle in response
@@ -58,7 +96,7 @@ async def _fetch_recent_klines(
             break
 
         candles = page + candles
-        if len(response) < page_limit:
+        if len(response) < page_limit and not (exchange == "mexc" and market == "spot"):
             break
 
         next_end_time = response[0]["t"] - 1
@@ -74,23 +112,23 @@ async def candle_stream(ws: WebSocket, symbol: str, interval: str):
     await ws.accept()
 
     try:
-        market, raw = parse_symbol(symbol)
+        exchange, market, raw = parse_symbol(symbol)
     except ValueError:
         await ws.send_json({"type": "error", "message": "invalid symbol"})
         await ws.close(code=1008)
         return
-    if interval not in INTERVALS[market]:
+    supported_intervals = (
+        INTERVALS[market] if exchange == "binance" else mexc_markets.INTERVALS[market]
+    )
+    if interval not in supported_intervals:
         await ws.send_json({"type": "error", "message": "invalid interval"})
         await ws.close(code=1008)
         return
-    # Candle payloads carry the display symbol (BTCUSDT.P) so the frontend's
-    # symbol matching is the same for both markets.
-    display = display_symbol(market, raw)
+    display = display_symbol(exchange, market, raw)
 
-    # Binance caps each kline response at 1000 rows; page back to load 5000 candles.
     try:
         historical = await _fetch_recent_klines(
-            market, raw, display, interval, _INITIAL_HISTORY_LIMIT
+            exchange, market, raw, display, interval, _INITIAL_HISTORY_LIMIT
         )
         await ws.send_json({"type": "historical", "candles": historical})
     except Exception as exc:
@@ -98,24 +136,44 @@ async def candle_stream(ws: WebSocket, symbol: str, interval: str):
         await ws.close(code=1011)
         return
 
-    binance_url = f"{WS_BASE[market]}/{raw.lower()}@kline_{interval}"
-
     async def relay_live():
-        """Forward live Binance kline updates to the client until disconnected."""
+        """Forward exchange updates; MEXC candles are refreshed over its REST API."""
+        if exchange == "mexc":
+            duration = mexc_markets.interval_duration_ms(interval)
+            while True:
+                end_time = int(time.time() * 1000)
+                try:
+                    rows = await _fetch_klines(
+                        exchange,
+                        market,
+                        raw,
+                        display,
+                        interval,
+                        10,
+                        end_time=end_time,
+                        start_time=max(0, end_time - duration * 3),
+                    )
+                except Exception as exc:
+                    logger.warning("MEXC live candle refresh failed for %s: %s", display, exc)
+                    await ws.send_json({"type": "error", "message": "MEXC live candle refresh failed"})
+                    await ws.close(code=1011)
+                    return
+                if rows:
+                    rows.sort(key=lambda candle: candle["t"])
+                    await ws.send_json({"type": "update", "candle": rows[-1]})
+                await asyncio.sleep(2)
+
+        binance_url = f"{WS_BASE[market]}/{raw.lower()}@kline_{interval}"
         async with websockets.connect(binance_url) as bws:
             async for raw_msg in bws:
                 k = json.loads(raw_msg)["k"]
                 await ws.send_json({
                     "type": "update",
                     "candle": {
-                        "symbol": display,
-                        "t": k["t"],
-                        "o": float(k["o"]),
-                        "h": float(k["h"]),
-                        "l": float(k["l"]),
-                        "c": float(k["c"]),
-                        "v": float(k["v"]),
-                        "interval": interval,
+                        "symbol": display, "t": k["t"],
+                        "o": float(k["o"]), "h": float(k["h"]),
+                        "l": float(k["l"]), "c": float(k["c"]),
+                        "v": float(k["v"]), "interval": interval,
                     },
                 })
 
@@ -130,11 +188,12 @@ async def candle_stream(ws: WebSocket, symbol: str, interval: str):
                 continue
             try:
                 older = await _fetch_klines(
+                    exchange,
                     market,
                     raw,
                     display,
                     interval,
-                    _KLINE_PAGE_SIZE,
+                    2000 if exchange == "mexc" and market == "perp" else 1000,
                     end_time=int(before) - 1,
                 )
             except Exception:
